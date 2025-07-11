@@ -16,4 +16,6 @@ public class KafkaConsumerConfig {
                 new ConcurrentKafkaListenerContainerFactory<>();
         factory.setConsumerFactory(consumerFactory);
         factory.setBatchListener(true); // ✅ Enable batch listening
-        return facto
+        return factory;
+    }
+}
