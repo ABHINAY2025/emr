@@ -1,28 +1,42 @@
 package com.fisec_sse.dto;
 
+import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.util.List;
 
+
 @Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class ApiResponseDto {
 
-    private AiInsights aiInsights;
-    private List<Liquidity> liquidityLevel;
+    private List<PredictionResponse> predictionResponse;
     private HourlyCashFlow hourlyCashflow;
     private CashOutflows cashOutflows;
 
-    @Data
-    public static class AiInsights {
-        private double netCashFlow;
+
+    private double totalInflow;
+    private double totalOutflow;
+    private double netPosition;
+
+     @Data
+    public static class PredictionResponse {
+        private int id;
+        private String predictionHour; // ISO timestamp string
+        private double netCashflow;
+        private String liquidityLevel;
+        private String currency;
+        private String trend;
+        private String thresholdLimitDirection;
+        private Double confidence;
+        private double thresholdLimit;
+        private String createdAt; // or LocalDateTime if you're parsing the timestamp
     }
 
-    @Data
-    public static class Liquidity {
-        private double liquidityLevel;
-        private double thresholdLimitPercent;
-//        private double thresholdLimit;
-    }
+
 
     @Data
     public static class HourlyCashFlow {
@@ -38,8 +52,10 @@ public class ApiResponseDto {
     @Data
     public static class OutflowGroup {
         private String name; // outflowType like "Salaries"
-        private double total;
+        private double value;
         private List<OutflowChild> children;
+
+
     }
 
     @Data

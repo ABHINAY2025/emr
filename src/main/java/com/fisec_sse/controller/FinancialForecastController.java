@@ -1,6 +1,8 @@
 package com.fisec_sse.controller;
 
-
+import com.fisec_sse.dto.overviewResponseDto;
+import com.fisec_sse.repository.PredictionRepository;
+import org.springframework.http.MediaType;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.fisec_sse.dto.ApiResponseDto;
@@ -8,11 +10,11 @@ import com.fisec_sse.entity.Gold_Layer;
 import com.fisec_sse.repository.Gold_Repository;
 import com.fisec_sse.service.FinancialForecastService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
@@ -29,19 +31,17 @@ public class FinancialForecastController {
     private static final long TIMEOUT = 3600L * 1000; // 1 hour in milliseconds
     private final AtomicReference<String> latestCustomersData = new AtomicReference<>(); // Ho
 
-
     @Autowired
     private FinancialForecastService forecastService;
 
     @Autowired
     private Gold_Repository goldLayerRepository;
 
-//    @GetMapping("/overview")
-//    public ApiResponseDto getSummary() {
-//        List<Gold_Layer> transactions = goldLayerRepository.findAll();
-//        return forecastService.summarize(transactions);
-//    }
-
+    @GetMapping("/overview")
+    public ResponseEntity<List<overviewResponseDto>> getAllPredictionResponses() {
+        List<overviewResponseDto> responses = forecastService.overviewResponse();;
+        return ResponseEntity.ok(responses);
+    }
     @PostMapping("/overviews")
     public String processPayments() {
         System.out.println("Received customers : "  );
@@ -58,7 +58,12 @@ public class FinancialForecastController {
         }
     }
 
-    @GetMapping("/flow_chart/sse")
+//    @GetMapping("/overview")
+//    public String  getSummary() {
+//       return "working";
+//    }
+
+    @GetMapping(value="/flow_chart/sse",produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter streamEvents() {
         SseEmitter emitter = new SseEmitter(TIMEOUT);
         AtomicBoolean isCompleted = new AtomicBoolean(false);
