@@ -55,7 +55,6 @@ public class NodeController {
         }catch (Exception e){
             return ResponseEntity.status(404).body("Node not found: " + e.getMessage());
         }
-
     }
 
     @GetMapping("/{nodeKey}/children")

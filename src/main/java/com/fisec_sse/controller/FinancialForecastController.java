@@ -9,6 +9,8 @@ import com.fisec_sse.dto.ApiResponseDto;
 import com.fisec_sse.entity.Gold_Layer;
 import com.fisec_sse.repository.Gold_Repository;
 import com.fisec_sse.service.FinancialForecastService;
+
+import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -77,11 +79,11 @@ public class FinancialForecastController {
             try {
                 while (!isCompleted.get()) {
                     // Always fetch latest data from DB
-                    ApiResponseDto freshData = forecastService.summarizeAllFromDb();
+                    Map<String, Object> freshData = forecastService.summarizeAllFromDb();
                     String jsonData = new ObjectMapper().writeValueAsString(freshData);
 
                     emitter.send(SseEmitter.event()
-                            .name("transaction-update")
+                            .name("overview")
                             .data(jsonData));
 
                     // Send heartbeat

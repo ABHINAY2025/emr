@@ -5,26 +5,32 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.util.List;
-
+import java.util.Map;
 
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class overviewResponseDto {
 
-    private List<PredictionResponse> predictionResponse;
-    private HourlyCashFlow hourlyCashflow;
-    private CashOutflows cashOutflows;
-
-
-    private double totalInflow;
-    private double totalOutflow;
+    private String timestamp;
+    private double totalCashPosition;
+    private double totalInflows;
+    private double totalOutflows;
+    private double netCashFlow;
     private double netPosition;
 
+    private List<PredictionResponse> predictionResponse;
+    private HourlyCashFlow hourlyCashflow;
+    private CashInflows cashInflows;
+    private CashOutflows cashOutflows;
+    private MarketHours marketHours;
+    private List<Currency> currencies;
+
+    // -------------------- Prediction --------------------
     @Data
     public static class PredictionResponse {
         private int id;
-        private String predictionHour; // ISO timestamp string
+        private String predictionHour;
         private double netCashflow;
         private String liquidityLevel;
         private String currency;
@@ -32,36 +38,96 @@ public class overviewResponseDto {
         private String thresholdLimitDirection;
         private Double confidence;
         private double thresholdLimit;
-        private String createdAt; // or LocalDateTime if you're parsing the timestamp
+        private String createdAt;
     }
 
+    // -------------------- Hourly Flow --------------------
     @Data
     public static class HourlyCashFlow {
-        private final java.util.Map<String, Double> inflows = new java.util.HashMap<>();
-        private final java.util.Map<String, Double> outflows = new java.util.HashMap<>();
+        private final Map<String, Double> inflows = new java.util.HashMap<>();
+        private final Map<String, Double> outflows = new java.util.HashMap<>();
+    }
+
+    // -------------------- Cash Inflows --------------------
+    @Data
+    public static class CashInflows {
+        private double totalAmount;
+        private List<InflowGroup> inflowGroups;
+        private Map<String, Double> hourlyInflows;
     }
 
     @Data
-    public static class CashOutflows {
-        private List<OutflowGroup> outflowGroups;
+    @AllArgsConstructor
+    @NoArgsConstructor
+    public static class InflowGroup {
+        private String category;
+        private double amount;
+        private int count;
+        private List<InflowChild> children;
     }
 
     @Data
-    public static class OutflowGroup {
-        private String name; // outflowType like "Salaries"
-        private double value;
-        private List<OutflowChild> children;
+    @NoArgsConstructor
+        public static class InflowChild {
+            private String name; // paymentSystem like "FED"
+            private double value;
 
+            public InflowChild(String name, double value) {
+                this.name = name;
+                this.value = value;
+            }
+        }
 
-    }
+    // -------------------- Cash Outflows --------------------
+@Data
+public static class CashOutflows {
+    private double totalAmount;
+    private List<OutflowGroup> outflowGroups;
+    private Map<String, Double> hourlyOutflows;
+}
 
-    @Data
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+public static class OutflowGroup {
+    private String name;                        // e.g., "Payables"
+    private double value;                       // total amount
+    private int count;                          // total number of transactions
+    private List<OutflowChild> children;        // subcategories like "Trade Payables"
+}
+
+@Data
+@NoArgsConstructor
     public static class OutflowChild {
         private String name; // paymentSystem like "FED"
         private double value;
-        public OutflowChild(String name, double value) {
+        private int count;
+
+        public OutflowChild(String name, double value, int count) {
             this.name = name;
             this.value = value;
+            this.count = count;
         }
+    }
+
+
+    // -------------------- Market Hours --------------------
+    @Data
+    public static class MarketHours {
+        private boolean Open;
+        private String openTime;
+        private String closeTime;
+        private String timeElapsed;
+        private String timeRemaining;
+    }
+
+    // -------------------- Currencies --------------------
+    @Data
+    @AllArgsConstructor
+    @NoArgsConstructor
+    public static class Currency {
+        private String code;
+        private double balance;
+        private double percentage;
     }
 }
