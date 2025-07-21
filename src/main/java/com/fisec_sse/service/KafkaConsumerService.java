@@ -16,6 +16,7 @@ import org.springframework.web.client.RestTemplate;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 
 @Service
@@ -56,7 +57,7 @@ public class KafkaConsumerService {
                 // ✅ Bulk insert into DB
                 goldLayer1Repo.saveAll(goldLayers);
                 System.out.printf("✅ Inserted %d records into DB.%n", goldLayers.size());
-                ApiResponseDto apiResponseDto = financialForecastService.summarizeAllFromDb();
+                Map<String, Object> apiResponseDto = financialForecastService.summarizeAllFromDb();
 
                 // ✅ Summarize data
 //                ApiResponseDto apiResponseDto = financialForecastService.summarize(goldLayers);
@@ -64,7 +65,7 @@ public class KafkaConsumerService {
                 // ✅ Prepare HTTP request
                 HttpHeaders headers = new HttpHeaders();
                 headers.setContentType(MediaType.APPLICATION_JSON);
-                HttpEntity<ApiResponseDto> requestEntity = new HttpEntity<>(apiResponseDto, headers);
+                HttpEntity<Map<String, Object>> requestEntity = new HttpEntity<>(apiResponseDto, headers);
 
                 // ✅ Send data to overview service
                 try {
