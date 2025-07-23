@@ -8,6 +8,7 @@ public class NodeRequest {
     private String name;
     private Double amount;
     private String parentKey; // now replaces parentId
+    private String type;
 }
 
 
