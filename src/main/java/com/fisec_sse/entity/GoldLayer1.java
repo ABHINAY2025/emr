@@ -107,4 +107,8 @@ public class GoldLayer1 {
     @Column(name = "cashoutflows")
     private String cashOutflows;
 
+    @Column(name = "status")
+    private String status;
+
+
 }
