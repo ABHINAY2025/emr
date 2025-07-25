@@ -17,9 +17,17 @@ public class CounterpartyController {
     private CounterpartyService counterpartyService;
 
     @GetMapping("/counterparty-positions")
-    public Map<String, CounterpartyPositionDTO> getCounterpartyPositions() {
-        return counterpartyService.getCounterpartyPositions();
+    public ResponseEntity<Map<String, CounterpartyPositionDTO>> getCounterpartyPositions() {
+        Map<String, CounterpartyPositionDTO> positions = counterpartyService.getCounterpartyPositions();
+
+        if (positions == null || positions.isEmpty()) {
+            // 204 No Content (or 404 if preferred)
+            return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+        }
+
+        return new ResponseEntity<>(positions, HttpStatus.OK);
     }
+
 
 
         @PostMapping("/activate")

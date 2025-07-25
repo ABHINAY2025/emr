@@ -50,10 +50,14 @@ public class overviewResponseDto {
 
     // -------------------- Cash Inflows --------------------
     @Data
+    @AllArgsConstructor
+    @NoArgsConstructor
     public static class CashInflows {
         private double totalAmount;
         private List<InflowGroup> inflowGroups;
         private Map<String, Double> hourlyInflows;
+
+
     }
 
     @Data
@@ -68,15 +72,17 @@ public class overviewResponseDto {
 
     @Data
     @NoArgsConstructor
-        public static class InflowChild {
-            private String name; // paymentSystem like "FED"
-            private double value;
+    public static class InflowChild {
+        private String name;
+        private double amount;
+        private int count;
 
-            public InflowChild(String name, double value) {
-                this.name = name;
-                this.value = value;
-            }
+        public InflowChild(String name, double amount, int count) {
+            this.name = name;
+            this.amount = amount;
+            this.count = count;
         }
+    }
 
     // -------------------- Cash Outflows --------------------
 @Data
@@ -129,5 +135,6 @@ public static class OutflowGroup {
         private String code;
         private double balance;
         private double percentage;
+
     }
 }

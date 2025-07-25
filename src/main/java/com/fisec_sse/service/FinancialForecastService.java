@@ -84,6 +84,7 @@ private Map<String, List<GoldLayer1>> groupByCashFlow(List<GoldLayer1> data) {
 private double calculateTotal(List<GoldLayer1> txns) {
     return txns.stream().mapToDouble(txn -> txn.getAmount().doubleValue()).sum();
 }
+    List<overviewResponseDto.InflowGroup> inflowGroups = new ArrayList<>();
 
 private overviewResponseDto.CashInflows buildInflowDto(List<GoldLayer1> inflows) {
     Map<String, Double> inflowByHour = inflows.stream()
@@ -99,7 +100,7 @@ private overviewResponseDto.CashInflows buildInflowDto(List<GoldLayer1> inflows)
         double amount = txn.getAmount().doubleValue();
         totalInflow += amount;
 
-        String inflowType = txn.getCashFlow();
+        String inflowType = txn.getOutflowType();
         String paymentSystem = txn.getPaymentSystem();
         if (inflowType == null || paymentSystem == null) continue;
 
@@ -108,25 +109,33 @@ private overviewResponseDto.CashInflows buildInflowDto(List<GoldLayer1> inflows)
                 .merge(paymentSystem.toUpperCase(), amount, Double::sum);
     }
 
-    List<overviewResponseDto.InflowGroup> inflowGroups = new ArrayList<>();
-    for (var entry : inflowMap.entrySet()) {
+    for (Map.Entry<String, Map<String, Double>> entry : inflowMap.entrySet()) {
         String inflowType = entry.getKey();
         Map<String, Double> paymentMap = entry.getValue();
 
         List<overviewResponseDto.InflowChild> children = new ArrayList<>();
         double groupTotal = 0.0;
-        for (var childEntry : paymentMap.entrySet()) {
+        int groupCount = 0;
+
+        for (Map.Entry<String, Double> childEntry : paymentMap.entrySet()) {
+            String paymentSystem = childEntry.getKey();
             double value = childEntry.getValue();
-            children.add(new overviewResponseDto.InflowChild(childEntry.getKey(), value));
+            int count = 1; // You have no count data, so default to 1
+
+            children.add(new overviewResponseDto.InflowChild(paymentSystem, value, count));
             groupTotal += value;
+            groupCount += count;
         }
 
         overviewResponseDto.InflowGroup group = new overviewResponseDto.InflowGroup();
         group.setCategory(inflowType);
         group.setAmount(groupTotal);
-        group.setCount(children.size());
+        group.setCount(groupCount);
+        group.setChildren(children);
         inflowGroups.add(group);
     }
+
+
 
     overviewResponseDto.CashInflows inflowDto = new overviewResponseDto.CashInflows();
     inflowDto.setTotalAmount(totalInflow);
@@ -248,12 +257,12 @@ public List<overviewResponseDto> overviewResponse() {
 
     List<GoldLayer1> inflows = grouped.getOrDefault("inflow", List.of());
     List<GoldLayer1> outflows = grouped.getOrDefault("outflow", List.of());
-    System.out.println("inflow"+inflows);
+//    System.out.println("inflow"+inflows);
 
     double totalInflow = inflows.stream().mapToDouble(txn -> txn.getAmount().doubleValue()).sum();
     double totalOutflow = outflows.stream().mapToDouble(txn -> txn.getAmount().doubleValue()).sum();
     double netCashFlow = totalInflow - totalOutflow;
-    System.out.println(netCashFlow);
+//    System.out.println(netCashFlow);
 
     response.setTotalInflows(totalInflow);
     response.setTotalOutflows(totalOutflow);
@@ -277,7 +286,7 @@ for (GoldLayer1 txn : allData) {
     if ("inflow".equalsIgnoreCase(flow)) {
         totalInflow += amount;
 
-        String inflowType = txn.getCashFlow(); // Assuming you have a field like this
+        String inflowType = txn.getOutflowType(); // Assuming you have a field like this
         String paymentSystem = txn.getPaymentSystem();
 
         if (inflowType == null || paymentSystem == null) continue;
@@ -289,30 +298,35 @@ for (GoldLayer1 txn : allData) {
 }
 
         // Create structured inflow groups
-        List<overviewResponseDto.InflowGroup> inflowGroups = new ArrayList<>();
-        for (Map.Entry<String, Map<String, Double>> entry : inflowMap.entrySet()) {
-            String inflowType = entry.getKey();
-            Map<String, Double> paymentSystemMap = entry.getValue();
+    List<overviewResponseDto.InflowGroup> inflowGroups = new ArrayList<>();
 
-            List<overviewResponseDto.InflowChild> children = new ArrayList<>();
-            double groupTotal = 0.0;
+    for (Map.Entry<String, Map<String, Double>> entry : inflowMap.entrySet()) {
+        String inflowType = entry.getKey();
+        Map<String, Double> paymentMap = entry.getValue(); // ✅ matches actual type
 
-            for (Map.Entry<String, Double> paymentEntry : paymentSystemMap.entrySet()) {
-                String paymentSystem = paymentEntry.getKey();
-                double value = paymentEntry.getValue();
-                children.add(new overviewResponseDto.InflowChild(paymentSystem, value)); // count = 1 or whatever logic
-                groupTotal += value;
-            }
+        List<overviewResponseDto.InflowChild> children = new ArrayList<>();
+        double groupTotal = 0.0;
+        int groupCount = 0;
 
-            overviewResponseDto.InflowGroup group = new overviewResponseDto.InflowGroup();
-            group.setCategory(inflowType);
-            group.setAmount(groupTotal);
-            group.setCount(children.size()); // or other count logic
-            // group.setSubcategories(children);
-            inflowGroups.add(group);
+        for (Map.Entry<String, Double> childEntry : paymentMap.entrySet()) {
+            String paymentSystem = childEntry.getKey();
+            double value = childEntry.getValue();
+            int count = 1; // Default count
+
+            children.add(new overviewResponseDto.InflowChild(paymentSystem, value, count));
+            groupTotal += value;
+            groupCount += count;
         }
 
-        // Set in response DTO
+        overviewResponseDto.InflowGroup group = new overviewResponseDto.InflowGroup();
+        group.setCategory(inflowType);
+        group.setAmount(groupTotal);
+        group.setCount(groupCount);
+        group.setChildren(children);
+        inflowGroups.add(group);
+    }
+
+    // Set in response DTO
         overviewResponseDto.CashInflows inflowDto = new overviewResponseDto.CashInflows();
         inflowDto.setTotalAmount(totalInflow);
         inflowDto.setHourlyInflows(inflowByHour);
@@ -400,7 +414,6 @@ for (GoldLayer1 txn : allData) {
     outflowDto.setTotalAmount(totalOutflow);
     outflowDto.setHourlyOutflows(outflowByHour);
     outflowDto.setOutflowGroups(outflowGroups);
-    // outflowDto.setOutflowGroups(new ArrayList<>()); // TODO: group by type if available
     response.setCashOutflows(outflowDto);
 
     // Market hours
