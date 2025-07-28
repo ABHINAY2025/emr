@@ -17,10 +17,8 @@ public class overviewResponseDto {
     private double totalInflows;
     private double totalOutflows;
     private double netCashFlow;
-    private double netPosition;
 
     private List<PredictionResponse> predictionResponse;
-    private HourlyCashFlow hourlyCashflow;
     private CashInflows cashInflows;
     private CashOutflows cashOutflows;
     private MarketHours marketHours;
@@ -34,8 +32,7 @@ public class overviewResponseDto {
         private double netCashflow;
         private String liquidityLevel;
         private String currency;
-        private String trend;
-        private String thresholdLimitDirection;
+        private  Integer Volatility;
         private Double confidence;
         private double thresholdLimit;
         private String createdAt;

@@ -9,12 +9,12 @@ import com.fisec_sse.repository.PredictionRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.OffsetDateTime;
+import java.time.*;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
 
 @Service
 public class FinancialForecastService {
@@ -33,24 +33,34 @@ public class FinancialForecastService {
     }
 
     public Map<String, Object> summarize() {
-    List<GoldLayer1> allData = goldLayer1Repo.findAll();  // Ideally filter by today's date in query
+        List<GoldLayer1> allData = goldLayer1Repo.findAll();  // Ideally filter by today's date in DB
 
-    overviewResponseDto response = new overviewResponseDto();
-    response.setTimestamp(OffsetDateTime.now().toString());
+        // Optional filter flag
+        boolean filterByToday = true;
 
-    // Step 1: Split inflows/outflows
-    Map<String, List<GoldLayer1>> grouped = groupByCashFlow(allData);
-    List<GoldLayer1> inflows = grouped.getOrDefault("inflow", List.of());
-    List<GoldLayer1> outflows = grouped.getOrDefault("outflow", List.of());
+        // Filter data by today's date if flag is true
+        Stream<GoldLayer1> filteredStream = allData.stream();
+        if (filterByToday) {
+            filteredStream = filteredStream.filter(txn ->
+                    txn.getCredtm() != null && txn.getCredtm().toLocalDate().isEqual(LocalDate.now()));
+        }
+        List<GoldLayer1> filteredData = filteredStream.collect(Collectors.toList());
 
-    double totalInflow = calculateTotal(inflows);
-    double totalOutflow = calculateTotal(outflows);
+        overviewResponseDto response = new overviewResponseDto();
+        response.setTimestamp(OffsetDateTime.now().toString());
 
-    response.setTotalInflows(totalInflow);
-    response.setTotalOutflows(totalOutflow);
-    response.setNetCashFlow(OPENING_BALANCE + totalInflow - totalOutflow);
-    response.setTotalCashPosition(totalInflow);  // Replace with logic if needed
+        // Step 1: Split inflows/outflows on filtered data
+        Map<String, List<GoldLayer1>> grouped = groupByCashFlow(filteredData);
+        List<GoldLayer1> inflows = grouped.getOrDefault("inflow", List.of());
+        List<GoldLayer1> outflows = grouped.getOrDefault("outflow", List.of());
 
+        double totalInflow = calculateTotal(inflows);
+        double totalOutflow = calculateTotal(outflows);
+
+        response.setTotalInflows(totalInflow);
+        response.setTotalOutflows(totalOutflow);
+        response.setNetCashFlow(OPENING_BALANCE + totalInflow - totalOutflow);
+        response.setTotalCashPosition(totalInflow);  // Adjust as needed
     // Step 2: Inflow details
     overviewResponseDto.CashInflows inflowDto = buildInflowDto(inflows);
     response.setCashInflows(inflowDto);
@@ -66,7 +76,84 @@ public class FinancialForecastService {
     response.setCurrencies(buildCurrencySummary(inflows));
 
     // Step 6: Prediction placeholder
-    response.setPredictionResponse(List.of());
+        // Create a sample PredictionResponse DTO
+        int nextId = 1;  // default
+        OptionalInt maxIdOpt = allData.stream()
+                .mapToInt(txn -> Math.toIntExact(txn.getId()))  // Assuming GoldLayer1 has getId()
+                .max();
+
+        if (maxIdOpt.isPresent()) {
+            nextId = maxIdOpt.getAsInt() + 1;
+        }
+
+// 2. predictionHour — current hour string
+        String predictionHour = LocalDateTime.now().toString();
+
+        double netCashFlow = totalInflow - totalOutflow;
+
+        double netCashFlowRounded = Math.round(netCashFlow * 100.0) / 100.0;
+
+// 4. liquidityLevelStr — some calculation or placeholder
+        double liquidityPercent = (netCashFlow / 10000.0) * 100; // Example: as % of opening balance 10,000
+        String liquidityLevelStr = String.format("%.2f", liquidityPercent);
+
+// 5. currency — pick first txn's currency or default "USD"
+        String currency = allData.isEmpty() ? "USD" : Optional.ofNullable(allData.get(0).getCurrency()).orElse("USD");
+
+// 6. trend — simple example: netCashFlow positive => "UP", negative => "DOWN", zero => "STABLE"
+        String trend = netCashFlow > 0 ? "UP" : (netCashFlow < 0 ? "DOWN" : "STABLE");
+
+// 7. thresholdLimitDirection — example: if liquidityPercent > threshold => "ABOVE", else "BELOW"
+        double thresholdPercent = 80.0; // Example threshold
+        String thresholdLimitDirection = liquidityPercent >= thresholdPercent ? "ABOVE" : "BELOW";
+
+// 8. thresholdLimit — same as thresholdPercent for demo
+        double thresholdLimit = thresholdPercent;
+
+// 9. confidence — placeholder static or some function, say 85.5
+        double confidence = 85.5;
+
+// 10. createdAt — now as string
+        String createdAt = LocalDateTime.now().toString();
+
+
+        // Extract amounts as double stream
+        DoubleSummaryStatistics stats = allData.stream()
+                .mapToDouble(txn -> txn.getAmount().doubleValue())
+                .summaryStatistics();
+
+        double mean = stats.getAverage();
+
+// Calculate variance
+        double variance = allData.stream()
+                .mapToDouble(txn -> {
+                    double diff = txn.getAmount().doubleValue() - mean;
+                    return diff * diff;
+                })
+                .average()
+                .orElse(0.0);
+
+// Standard deviation = volatility
+        double volatility = Math.sqrt(variance);
+
+// Round volatility for output, e.g., to int
+        int volatilityRounded = (int) Math.round(volatility);
+
+// Now populate PredictionResponse DTO dynamically:
+        overviewResponseDto.PredictionResponse prediction = new overviewResponseDto.PredictionResponse();
+
+        prediction.setId(nextId);
+        prediction.setPredictionHour(predictionHour);
+        prediction.setNetCashflow(netCashFlowRounded);
+        prediction.setLiquidityLevel(liquidityLevelStr);
+        prediction.setCurrency(currency);
+        prediction.setVolatility(volatilityRounded);
+        prediction.setThresholdLimit(thresholdLimit);
+        prediction.setConfidence(confidence);
+        prediction.setCreatedAt(createdAt);
+
+// Add prediction to response
+        response.setPredictionResponse(List.of(prediction));
 
         Map<String, Object> responseWrapper = new HashMap<>();
     responseWrapper.put("data", response);
@@ -81,59 +168,79 @@ private Map<String, List<GoldLayer1>> groupByCashFlow(List<GoldLayer1> data) {
             .collect(Collectors.groupingBy(txn -> txn.getCashFlow().toLowerCase()));
 }
 
-private double calculateTotal(List<GoldLayer1> txns) {
-    return txns.stream().mapToDouble(txn -> txn.getAmount().doubleValue()).sum();
-}
+    private double calculateTotal(List<GoldLayer1> txns) {
+        if (txns == null || txns.isEmpty()) {
+            System.out.println("Empty or null transactions list");
+            return 0.0;
+        }
+        return txns.stream()
+                .filter(txn -> txn.getAmount() != null)
+                .peek(txn -> System.out.println("Amount: " + txn.getAmount()))
+                .mapToDouble(txn -> txn.getAmount().doubleValue())
+                .sum();
+    }
+
     List<overviewResponseDto.InflowGroup> inflowGroups = new ArrayList<>();
 
-private overviewResponseDto.CashInflows buildInflowDto(List<GoldLayer1> inflows) {
-    Map<String, Double> inflowByHour = inflows.stream()
-            .collect(Collectors.groupingBy(
-                    txn -> txn.getCredtm().toLocalTime().truncatedTo(ChronoUnit.HOURS).toString().substring(0, 5),
-                    Collectors.summingDouble(txn -> txn.getAmount().doubleValue())
-            ));
+    private overviewResponseDto.CashInflows buildInflowDto(List<GoldLayer1> inflows) {
+        boolean filterByToday = true;  // toggle this as needed
 
-    Map<String, Map<String, Double>> inflowMap = new HashMap<>();
-    double totalInflow = 0.0;
+        Stream<GoldLayer1> stream = inflows.stream();
+        if (filterByToday) {
+            stream = stream.filter(txn -> txn.getCredtm() != null &&
+                    txn.getCredtm().toLocalDate().isEqual(LocalDate.now()));
+        }
+        List<GoldLayer1> filteredInflows = stream.collect(Collectors.toList());
 
-    for (GoldLayer1 txn : inflows) {
-        double amount = txn.getAmount().doubleValue();
-        totalInflow += amount;
+        Map<String, Double> inflowByHour = filteredInflows.stream()
+                .collect(Collectors.groupingBy(
+                        txn -> txn.getCredtm().toLocalTime().truncatedTo(ChronoUnit.HOURS).toString().substring(0, 5),
+                        Collectors.summingDouble(txn -> txn.getAmount().doubleValue())
+                ));
 
-        String inflowType = txn.getOutflowType();
-        String paymentSystem = txn.getPaymentSystem();
-        if (inflowType == null || paymentSystem == null) continue;
+        Map<String, Map<String, Double>> inflowMap = new HashMap<>();
+        double totalInflow = 0.0;
 
-        inflowMap
-                .computeIfAbsent(inflowType.toLowerCase(), k -> new HashMap<>())
-                .merge(paymentSystem.toUpperCase(), amount, Double::sum);
-    }
+        for (GoldLayer1 txn : filteredInflows) {
+            double amount = txn.getAmount().doubleValue();
+            totalInflow += amount;
 
-    for (Map.Entry<String, Map<String, Double>> entry : inflowMap.entrySet()) {
-        String inflowType = entry.getKey();
-        Map<String, Double> paymentMap = entry.getValue();
+            String inflowType = txn.getOutflowType();
+            String paymentSystem = txn.getPaymentSystem();
+            if (inflowType == null || paymentSystem == null) continue;
 
-        List<overviewResponseDto.InflowChild> children = new ArrayList<>();
-        double groupTotal = 0.0;
-        int groupCount = 0;
-
-        for (Map.Entry<String, Double> childEntry : paymentMap.entrySet()) {
-            String paymentSystem = childEntry.getKey();
-            double value = childEntry.getValue();
-            int count = 1; // You have no count data, so default to 1
-
-            children.add(new overviewResponseDto.InflowChild(paymentSystem, value, count));
-            groupTotal += value;
-            groupCount += count;
+            inflowMap
+                    .computeIfAbsent(inflowType.toLowerCase(), k -> new HashMap<>())
+                    .merge(paymentSystem.toUpperCase(), amount, Double::sum);
         }
 
-        overviewResponseDto.InflowGroup group = new overviewResponseDto.InflowGroup();
-        group.setCategory(inflowType);
-        group.setAmount(groupTotal);
-        group.setCount(groupCount);
-        group.setChildren(children);
-        inflowGroups.add(group);
-    }
+        List<overviewResponseDto.InflowGroup> inflowGroups = new ArrayList<>();
+
+        for (Map.Entry<String, Map<String, Double>> entry : inflowMap.entrySet()) {
+            String inflowType = entry.getKey();
+            Map<String, Double> paymentMap = entry.getValue();
+
+            List<overviewResponseDto.InflowChild> children = new ArrayList<>();
+            double groupTotal = 0.0;
+            int groupCount = 0;
+
+            for (Map.Entry<String, Double> childEntry : paymentMap.entrySet()) {
+                String paymentSystem = childEntry.getKey();
+                double value = childEntry.getValue();
+                int count = 1; // Default count
+
+                children.add(new overviewResponseDto.InflowChild(paymentSystem, value, count));
+                groupTotal += value;
+                groupCount += count;
+            }
+
+            overviewResponseDto.InflowGroup group = new overviewResponseDto.InflowGroup();
+            group.setCategory(inflowType);
+            group.setAmount(groupTotal);
+            group.setCount(groupCount);
+            group.setChildren(children);
+            inflowGroups.add(group);
+        }
 
 
 
@@ -145,7 +252,20 @@ private overviewResponseDto.CashInflows buildInflowDto(List<GoldLayer1> inflows)
 }
 
 private overviewResponseDto.CashOutflows buildOutflowDto(List<GoldLayer1> outflows, List<GoldLayer1> allData) {
-    Map<String, Double> outflowByHour = outflows.stream()
+// Flag to toggle filtering by today's date
+    boolean filterByToday = true;
+
+// Filter allData by today's date if filterByToday is true
+    Stream<GoldLayer1> dataStream = allData.stream();
+    if (filterByToday) {
+        dataStream = dataStream.filter(txn -> txn.getCredtm() != null &&
+                txn.getCredtm().toLocalDate().isEqual(LocalDate.now()));
+    }
+    List<GoldLayer1> filteredData = dataStream.collect(Collectors.toList());
+
+// Calculate outflow by hour from filtered outflows only
+    Map<String, Double> outflowByHour = filteredData.stream()
+            .filter(txn -> "outflow".equalsIgnoreCase(txn.getCashFlow()))
             .collect(Collectors.groupingBy(
                     txn -> txn.getCredtm().toLocalTime().truncatedTo(ChronoUnit.HOURS).toString().substring(0, 5),
                     Collectors.summingDouble(txn -> txn.getAmount().doubleValue())
@@ -154,7 +274,9 @@ private overviewResponseDto.CashOutflows buildOutflowDto(List<GoldLayer1> outflo
     Map<String, Map<String, double[]>> outflowMap = new HashMap<>();
 
     overviewResponseDto.HourlyCashFlow hourly = new overviewResponseDto.HourlyCashFlow();
-    for (GoldLayer1 txn : allData) {
+
+
+    for (GoldLayer1 txn : filteredData) {
         String flow = txn.getCashFlow();
         double amount = txn.getAmount().doubleValue();
         String hourKey = extractHourKey(txn.getCredtm());
@@ -163,18 +285,19 @@ private overviewResponseDto.CashOutflows buildOutflowDto(List<GoldLayer1> outflo
             hourly.getInflows().merge(hourKey, amount, Double::sum);
         } else if ("outflow".equalsIgnoreCase(flow)) {
             hourly.getOutflows().merge(hourKey, amount, Double::sum);
+
             String outflowType = txn.getOutflowType();
             String paymentSystem = txn.getPaymentSystem();
             if (outflowType == null || paymentSystem == null) continue;
 
             outflowMap
-                .computeIfAbsent(outflowType.toLowerCase(), k -> new HashMap<>())
-                .compute(paymentSystem.toUpperCase(), (k, v) -> {
-                    if (v == null) return new double[]{amount, 1};
-                    v[0] += amount;
-                    v[1] += 1;
-                    return v;
-                });
+                    .computeIfAbsent(outflowType.toLowerCase(), k -> new HashMap<>())
+                    .compute(paymentSystem.toUpperCase(), (k, v) -> {
+                        if (v == null) return new double[]{amount, 1};
+                        v[0] += amount;
+                        v[1] += 1;
+                        return v;
+                    });
         }
     }
 
@@ -209,17 +332,60 @@ private overviewResponseDto.CashOutflows buildOutflowDto(List<GoldLayer1> outflo
     return outflowDto;
 }
 
-private overviewResponseDto.MarketHours buildMarketHours() {
-    overviewResponseDto.MarketHours hours = new overviewResponseDto.MarketHours();
-    hours.setOpen(true);
-    hours.setOpenTime("09:00:00Z");
-    hours.setCloseTime("17:00:00Z");
-    hours.setTimeElapsed("01:30:00");     // Replace with logic if needed
-    hours.setTimeRemaining("06:30:00");
-    return hours;
-}
+    private overviewResponseDto.MarketHours buildMarketHours() {
+        // Define market open and close times in Eastern Time
+        LocalTime marketOpen = LocalTime.of(9, 30);   // 9:30 AM ET
+        LocalTime marketClose = LocalTime.of(16, 0);  // 4:00 PM ET
 
-private List<overviewResponseDto.Currency> buildCurrencySummary(List<GoldLayer1> inflows) {
+        // Get current time in Eastern Time (handles DST automatically)
+        ZonedDateTime nowET = ZonedDateTime.now(ZoneId.of("America/New_York"));
+        LocalTime now = nowET.toLocalTime();
+
+        // Format open and close times in UTC ISO format
+        ZonedDateTime openET = nowET.with(marketOpen);
+        ZonedDateTime closeET = nowET.with(marketClose);
+        ZonedDateTime openUTC = openET.withZoneSameInstant(ZoneOffset.UTC);
+        ZonedDateTime closeUTC = closeET.withZoneSameInstant(ZoneOffset.UTC);
+
+        overviewResponseDto.MarketHours hours = new overviewResponseDto.MarketHours();
+        hours.setOpenTime(openUTC.toLocalTime().toString() + "Z");
+        hours.setCloseTime(closeUTC.toLocalTime().toString() + "Z");
+
+        boolean isOpen = !now.isBefore(marketOpen) && !now.isAfter(marketClose);
+        hours.setOpen(isOpen);
+
+
+        if (isOpen) {
+            Duration elapsed = Duration.between(marketOpen, now);
+            Duration remaining = Duration.between(now, marketClose);
+
+            // Ensure durations are not negative (defensive programming)
+            elapsed = elapsed.isNegative() ? Duration.ZERO : elapsed;
+            remaining = remaining.isNegative() ? Duration.ZERO : remaining;
+
+            
+
+            hours.setTimeElapsed(formatDuration(elapsed));
+            hours.setTimeRemaining(formatDuration(remaining));
+        } else {
+            hours.setTimeElapsed("00:00:00");
+            hours.setTimeRemaining("00:00:00");
+        }
+
+        return hours;
+    }
+
+    private String formatDuration(Duration duration) {
+        long seconds = duration.getSeconds();
+        long absSeconds = Math.abs(seconds);
+        long hours = absSeconds / 3600;
+        long minutes = (absSeconds % 3600) / 60;
+        long secs = absSeconds % 60;
+
+        return String.format("%02d:%02d:%02d", hours, minutes, secs);
+    }
+
+    private List<overviewResponseDto.Currency> buildCurrencySummary(List<GoldLayer1> inflows) {
     Map<String, Double> currencyMap = inflows.stream()
             .collect(Collectors.groupingBy(
                     GoldLayer1::getCurrency,
@@ -245,29 +411,47 @@ private List<overviewResponseDto.Currency> buildCurrencySummary(List<GoldLayer1>
     }
 
 public List<overviewResponseDto> overviewResponse() {
-    List<GoldLayer1> allData = goldLayer1Repo.findAll();  // Ideally filter by today's date in query
+    List<GoldLayer1> allData = goldLayer1Repo.findAll();  // Ideally filter by date at DB level
 
     overviewResponseDto response = new overviewResponseDto();
     response.setTimestamp(OffsetDateTime.now().toString());
 
-    // Grouping inflows and outflows
-    Map<String, List<GoldLayer1>> grouped = allData.stream()
-            // .filter(txn -> txn.getCredtm() != null && txn.getCredtm().toLocalDate().isEqual(LocalDate.now()))
-            .collect(Collectors.groupingBy(txn -> txn.getCashFlow().toLowerCase())); // "inflow" / "outflow"
+    // Toggle this flag to enable or disable filtering by today's date
+    boolean filterByToday = false;
+
+    Stream<GoldLayer1> stream = allData.stream();
+
+    if (filterByToday) {
+        stream = stream.filter(txn -> txn.getCredtm() != null &&
+                txn.getCredtm().toLocalDate().isEqual(LocalDate.now()));
+    }
+
+    // Group by "inflow" / "outflow"
+    Map<String, List<GoldLayer1>> grouped = stream.collect(
+            Collectors.groupingBy(txn -> txn.getCashFlow().toLowerCase())
+    );
 
     List<GoldLayer1> inflows = grouped.getOrDefault("inflow", List.of());
     List<GoldLayer1> outflows = grouped.getOrDefault("outflow", List.of());
-//    System.out.println("inflow"+inflows);
 
-    double totalInflow = inflows.stream().mapToDouble(txn -> txn.getAmount().doubleValue()).sum();
-    double totalOutflow = outflows.stream().mapToDouble(txn -> txn.getAmount().doubleValue()).sum();
+    double totalInflow = inflows.stream()
+            .mapToDouble(txn -> txn.getAmount().doubleValue())
+            .sum();
+
+    double totalOutflow = outflows.stream()
+            .mapToDouble(txn -> txn.getAmount().doubleValue())
+            .sum();
+
     double netCashFlow = totalInflow - totalOutflow;
-//    System.out.println(netCashFlow);
 
+    // Replace this with dynamic value if needed
+    double OPENING_BALANCE = 10000.0;
+
+    // Populate response DTO
     response.setTotalInflows(totalInflow);
     response.setTotalOutflows(totalOutflow);
-    response.setNetCashFlow(OPENING_BALANCE + totalInflow - totalOutflow);
-    response.setTotalCashPosition(totalInflow); // or use your logic for net position
+    response.setNetCashFlow(OPENING_BALANCE + netCashFlow);
+    response.setTotalCashPosition(totalInflow);
 
     // Hourly inflows
 Map<String, Double> inflowByHour = inflows.stream()
@@ -279,23 +463,30 @@ Map<String, Double> inflowByHour = inflows.stream()
 // double totalInflow = 0.0;
 Map<String, Map<String, Double>> inflowMap = new HashMap<>();
 
-for (GoldLayer1 txn : allData) {
-    String flow = txn.getCashFlow();
-    double amount = txn.getAmount().doubleValue();
+    for (GoldLayer1 txn : allData) {
+        if (filterByToday) {
+            if (txn.getCredtm() == null ||
+                    !txn.getCredtm().toLocalDate().isEqual(LocalDate.now())) {
+                continue;  // Skip non-today transactions
+            }
+        }
 
-    if ("inflow".equalsIgnoreCase(flow)) {
-        totalInflow += amount;
+        String flow = txn.getCashFlow();
+        double amount = txn.getAmount().doubleValue();
 
-        String inflowType = txn.getOutflowType(); // Assuming you have a field like this
-        String paymentSystem = txn.getPaymentSystem();
+        if ("inflow".equalsIgnoreCase(flow)) {
+            totalInflow += amount;
 
-        if (inflowType == null || paymentSystem == null) continue;
+            String inflowType = txn.getOutflowType(); // Or use the correct field
+            String paymentSystem = txn.getPaymentSystem();
 
-        inflowMap
-                .computeIfAbsent(inflowType.toLowerCase(), k -> new HashMap<>())
-                .merge(paymentSystem.toUpperCase(), amount, Double::sum);
+            if (inflowType == null || paymentSystem == null) continue;
+
+            inflowMap
+                    .computeIfAbsent(inflowType.toLowerCase(), k -> new HashMap<>())
+                    .merge(paymentSystem.toUpperCase(), amount, Double::sum);
+        }
     }
-}
 
         // Create structured inflow groups
     List<overviewResponseDto.InflowGroup> inflowGroups = new ArrayList<>();
@@ -349,34 +540,44 @@ for (GoldLayer1 txn : allData) {
                 // Map structure: outflowType -> (paymentSystem -> amount)
                 Map<String, Map<String, double[]>> outflowMap = new HashMap<>();
 
-        for (GoldLayer1 txn : allData) {
-            String flow = txn.getCashFlow();
-            double amount = txn.getAmount().doubleValue();
+    for (GoldLayer1 txn : allData) {
+        // Add date filter here
+        if (filterByToday) {
+            if (txn.getCredtm() == null ||
+                    !txn.getCredtm().toLocalDate().isEqual(LocalDate.now())) {
+                continue;  // Skip transactions not from today
+            }
+        }
 
-            String hourKey = extractHourKey(txn.getCredtm());
+        String flow = txn.getCashFlow();
+        double amount = txn.getAmount().doubleValue();
 
-            if ("inflow".equalsIgnoreCase(flow)) {
-                inflowTotal += amount;
-                hourly.getInflows().merge(hourKey, amount, Double::sum);
-            } else if ("outflow".equalsIgnoreCase(flow)) {
-                outflowTotal += amount;
-                hourly.getOutflows().merge(hourKey, amount, Double::sum);
+        String hourKey = extractHourKey(txn.getCredtm());
 
-                String outflowType = txn.getOutflowType();
-                String paymentSystem = txn.getPaymentSystem();
+        if ("inflow".equalsIgnoreCase(flow)) {
+            inflowTotal += amount;
+            hourly.getInflows().merge(hourKey, amount, Double::sum);
 
-                if (outflowType == null || paymentSystem == null) continue;
+        } else if ("outflow".equalsIgnoreCase(flow)) {
+            outflowTotal += amount;
+            hourly.getOutflows().merge(hourKey, amount, Double::sum);
 
-                outflowMap
+            String outflowType = txn.getOutflowType();
+            String paymentSystem = txn.getPaymentSystem();
+
+            if (outflowType == null || paymentSystem == null) continue;
+
+            outflowMap
                     .computeIfAbsent(outflowType.toLowerCase(), k -> new HashMap<>())
                     .compute(paymentSystem.toUpperCase(), (k, v) -> {
-                        if (v == null) return new double[]{amount, 1}; // new amount & count = 1
+                        if (v == null) return new double[]{amount, 1}; // amount & count=1
                         v[0] += amount; // sum amount
                         v[1] += 1;      // increment count
                         return v;
                     });
-            }
         }
+    }
+
 
 
 
@@ -417,12 +618,43 @@ for (GoldLayer1 txn : allData) {
     response.setCashOutflows(outflowDto);
 
     // Market hours
+    // Define market open and close times in Eastern Time
+    LocalTime marketOpen = LocalTime.of(9, 30);   // 9:30 AM ET
+    LocalTime marketClose = LocalTime.of(16, 0);  // 4:00 PM ET
+
+    // Get current time in Eastern Time (handles DST automatically)
+    ZonedDateTime nowET = ZonedDateTime.now(ZoneId.of("America/New_York"));
+    LocalTime now = nowET.toLocalTime();
+
+    // Convert market times to ZonedDateTime in ET
+    ZonedDateTime openET = nowET.with(marketOpen);
+    ZonedDateTime closeET = nowET.with(marketClose);
+
+    // Convert market times to UTC for output
+    String openTimeUTC = openET.withZoneSameInstant(ZoneOffset.UTC).toLocalTime().toString() + "Z";
+    String closeTimeUTC = closeET.withZoneSameInstant(ZoneOffset.UTC).toLocalTime().toString() + "Z";
+
+    boolean isOpen = !now.isBefore(marketOpen) && !now.isAfter(marketClose);
+
+    String timeElapsed = "00:00:00";
+    String timeRemaining = "00:00:00";
+
+    if (isOpen) {
+        Duration elapsed = Duration.between(marketOpen, now);
+        Duration remaining = Duration.between(now, marketClose);
+
+        timeElapsed = formatDuration(elapsed);
+        timeRemaining = formatDuration(remaining);
+    }
+
+    // Build and assign market hours DTO
     overviewResponseDto.MarketHours hours = new overviewResponseDto.MarketHours();
-    hours.setOpen(true);
-    hours.setOpenTime("09:00:00Z");
-    hours.setCloseTime("17:00:00Z");
-    hours.setTimeElapsed("01:30:00");     // Static or calculate based on current time
-    hours.setTimeRemaining("06:30:00");
+    hours.setOpen(isOpen);
+    hours.setOpenTime(openTimeUTC);
+    hours.setCloseTime(closeTimeUTC);
+    hours.setTimeElapsed(timeElapsed);
+    hours.setTimeRemaining(timeRemaining);
+
     response.setMarketHours(hours);
 
     // Currencies – Optional logic
@@ -449,8 +681,84 @@ Map<String, Double> currencyMap = inflows.stream()
         // ✅ Set in response
         response.setCurrencies(currencyList);
 
+    // Create a sample PredictionResponse DTO
+    int nextId = 1;  // default
+    OptionalInt maxIdOpt = allData.stream()
+            .mapToInt(txn -> Math.toIntExact(txn.getId()))  // Assuming GoldLayer1 has getId()
+            .max();
 
-    response.setPredictionResponse(List.of());  // Keep empty for now
+    if (maxIdOpt.isPresent()) {
+        nextId = maxIdOpt.getAsInt() + 1;
+    }
+
+// 2. predictionHour — current hour string
+    String predictionHour = LocalDateTime.now().toString();
+
+
+    double netCashFlowRounded = Math.round(netCashFlow * 100.0) / 100.0;
+
+// 4. liquidityLevelStr — some calculation or placeholder
+    double liquidityPercent = (netCashFlow / 10000.0) * 100; // Example: as % of opening balance 10,000
+    String liquidityLevelStr = String.format("%.2f", liquidityPercent);
+
+// 5. currency — pick first txn's currency or default "USD"
+    String currency = allData.isEmpty() ? "USD" : Optional.ofNullable(allData.get(0).getCurrency()).orElse("USD");
+
+// 6. trend — simple example: netCashFlow positive => "UP", negative => "DOWN", zero => "STABLE"
+    String trend = netCashFlow > 0 ? "UP" : (netCashFlow < 0 ? "DOWN" : "STABLE");
+
+// 7. thresholdLimitDirection — example: if liquidityPercent > threshold => "ABOVE", else "BELOW"
+    double thresholdPercent = 80.0; // Example threshold
+    String thresholdLimitDirection = liquidityPercent >= thresholdPercent ? "ABOVE" : "BELOW";
+
+// 8. thresholdLimit — same as thresholdPercent for demo
+    double thresholdLimit = thresholdPercent;
+
+// 9. confidence — placeholder static or some function, say 85.5
+    double confidence = 85.5;
+
+// 10. createdAt — now as string
+    String createdAt = LocalDateTime.now().toString();
+
+
+    // Extract amounts as double stream
+    DoubleSummaryStatistics stats = allData.stream()
+            .mapToDouble(txn -> txn.getAmount().doubleValue())
+            .summaryStatistics();
+
+    double mean = stats.getAverage();
+
+// Calculate variance
+    double variance = allData.stream()
+            .mapToDouble(txn -> {
+                double diff = txn.getAmount().doubleValue() - mean;
+                return diff * diff;
+            })
+            .average()
+            .orElse(0.0);
+
+// Standard deviation = volatility
+    double volatility = Math.sqrt(variance);
+
+// Round volatility for output, e.g., to int
+    int volatilityRounded = (int) Math.round(volatility);
+
+// Now populate PredictionResponse DTO dynamically:
+    overviewResponseDto.PredictionResponse prediction = new overviewResponseDto.PredictionResponse();
+
+    prediction.setId(nextId);
+    prediction.setPredictionHour(predictionHour);
+    prediction.setNetCashflow(netCashFlowRounded);
+    prediction.setLiquidityLevel(liquidityLevelStr);
+    prediction.setCurrency(currency);
+    prediction.setVolatility(volatilityRounded);
+    prediction.setThresholdLimit(thresholdLimit);
+    prediction.setConfidence(confidence);
+    prediction.setCreatedAt(createdAt);
+
+// Add prediction to response
+    response.setPredictionResponse(List.of(prediction));
+
     return List.of(response);
 }
 
