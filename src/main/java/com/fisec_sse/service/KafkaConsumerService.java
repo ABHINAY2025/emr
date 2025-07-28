@@ -35,7 +35,7 @@ public class KafkaConsumerService {
 
     private RestTemplate restTemplate = new RestTemplate();
 
-    private final String OVER_VIEW = "http://localhost:8088/api/overviews";
+    private final String OVER_VIEW = "http://10.30.0.21:9999/api/overviews";
 
     public KafkaConsumerService(ObjectMapper objectMapper) {
         this.objectMapper = objectMapper;
