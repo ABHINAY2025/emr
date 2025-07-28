@@ -417,7 +417,7 @@ public List<overviewResponseDto> overviewResponse() {
     response.setTimestamp(OffsetDateTime.now().toString());
 
     // Toggle this flag to enable or disable filtering by today's date
-    boolean filterByToday = false;
+    boolean filterByToday = true;
 
     Stream<GoldLayer1> stream = allData.stream();
 
