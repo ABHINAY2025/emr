@@ -26,13 +26,15 @@ public class overviewResponseDto {
 
     // -------------------- Prediction --------------------
     @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
     public static class PredictionResponse {
         private int id;
         private String predictionHour;
         private double netCashflow;
         private String liquidityLevel;
         private String currency;
-        private  Integer Volatility;
+        private Integer Volatility;
         private Double confidence;
         private double thresholdLimit;
         private String createdAt;

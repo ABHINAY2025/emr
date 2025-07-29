@@ -1,7 +1,9 @@
 package com.fisec_sse.controller;
 
+import com.fisec_sse.dto.Notification;
 import com.fisec_sse.dto.overviewResponseDto;
 import com.fisec_sse.repository.PredictionRepository;
+import com.fisec_sse.service.NotificationService;
 import org.springframework.http.MediaType;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -10,6 +12,8 @@ import com.fisec_sse.entity.Gold_Layer;
 import com.fisec_sse.repository.Gold_Repository;
 import com.fisec_sse.service.FinancialForecastService;
 
+import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -39,6 +43,9 @@ public class FinancialForecastController {
     @Autowired
     private Gold_Repository goldLayerRepository;
 
+    @Autowired
+    private NotificationService notificationService;
+
     @GetMapping("/overview")
     public ResponseEntity<List<overviewResponseDto>> getAllPredictionResponses() {
         List<overviewResponseDto> responses = forecastService.overviewResponse();;
@@ -65,44 +72,69 @@ public class FinancialForecastController {
 //       return "working";
 //    }
 
-    @GetMapping(value="/flow_chart/sse",produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    @GetMapping(value = "/flow_chart/sse", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter streamEvents() {
         SseEmitter emitter = new SseEmitter(TIMEOUT);
         AtomicBoolean isCompleted = new AtomicBoolean(false);
         ExecutorService executor = Executors.newSingleThreadExecutor();
 
-        emitters.add(emitter); // Keep track of active emitters
-
-        System.out.println("SSE connection started for /sse");
+        emitters.add(emitter);
+        System.out.println("SSE connection started for /flow_chart/sse");
 
         executor.submit(() -> {
             try {
+                ObjectMapper objectMapper = new ObjectMapper();
+
                 while (!isCompleted.get()) {
-                    // Always fetch latest data from DB
-                    Map<String, Object> freshData = forecastService.summarizeAllFromDb();
-                    String jsonData = new ObjectMapper().writeValueAsString(freshData);
+                    // Step 1: Fetch system data from DB/service
+                    Map<String, Object> systemData = forecastService.summarizeAllFromDb();
 
-                    emitter.send(SseEmitter.event()
-                            .name("overview")
-                            .data(jsonData));
+                    // Step 2: Analyze and generate notifications
+                    List<Notification> notifications = notificationService.analyze(systemData);
 
-                    // Send heartbeat
-                    emitter.send(SseEmitter.event()
-                            .name("heartbeat")
-                            .data("{\"event\": \"\"}"));
+                    // Step 3: Send notifications (always at least one)
+                    try {
+                        String jsonNotifications = objectMapper.writeValueAsString(notifications);
+                        emitter.send(SseEmitter.event()
+                                .name("notifications")
+                                .data(jsonNotifications));
+                    } catch (IOException e) {
+                        System.err.println("Error sending notifications: " + e.getMessage());
+                    }
 
-                    Thread.sleep(10000); // adjust as needed
+                    // Step 4: Send overview data
+                    try {
+                        String jsonOverview = objectMapper.writeValueAsString(systemData);
+                        emitter.send(SseEmitter.event()
+                                .name("overview")
+                                .data(jsonOverview));
+                    } catch (IOException e) {
+                        System.err.println("Error sending overview: " + e.getMessage());
+                    }
+
+                    // Step 5: Heartbeat
+                    try {
+                        emitter.send(SseEmitter.event()
+                                .name("heartbeat")
+                                .data("{\"event\": \"\"}"));
+                    } catch (IOException e) {
+                        System.err.println("Error sending heartbeat: " + e.getMessage());
+                    }
+
+                    Thread.sleep(10000); // Adjust frequency as needed
                 }
+
                 emitter.complete();
             } catch (Exception e) {
                 System.err.println("SSE error: " + e.getMessage());
                 emitter.completeWithError(e);
             } finally {
                 executor.shutdown();
-                emitters.remove(emitter); // clean up
+                emitters.remove(emitter);
             }
         });
 
+        // Lifecycle callbacks
         emitter.onCompletion(() -> {
             System.out.println("SSE connection completed.");
             isCompleted.set(true);
@@ -121,6 +153,5 @@ public class FinancialForecastController {
 
         return emitter;
     }
-
 }
 

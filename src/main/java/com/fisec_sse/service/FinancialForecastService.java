@@ -175,7 +175,6 @@ private Map<String, List<GoldLayer1>> groupByCashFlow(List<GoldLayer1> data) {
         }
         return txns.stream()
                 .filter(txn -> txn.getAmount() != null)
-                .peek(txn -> System.out.println("Amount: " + txn.getAmount()))
                 .mapToDouble(txn -> txn.getAmount().doubleValue())
                 .sum();
     }

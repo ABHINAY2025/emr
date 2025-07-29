@@ -7,7 +7,6 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "prediction_response")
-@Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class PredictionResponse {
