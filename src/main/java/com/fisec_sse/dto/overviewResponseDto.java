@@ -18,27 +18,13 @@ public class overviewResponseDto {
     private double totalOutflows;
     private double netCashFlow;
 
-    private List<PredictionResponse> predictionResponse;
+    private List<PredictionResponseDto> predictionResponse;
+
     private CashInflows cashInflows;
     private CashOutflows cashOutflows;
     private MarketHours marketHours;
     private List<Currency> currencies;
 
-    // -------------------- Prediction --------------------
-    @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class PredictionResponse {
-        private int id;
-        private String predictionHour;
-        private double netCashflow;
-        private String liquidityLevel;
-        private String currency;
-        private Integer Volatility;
-        private Double confidence;
-        private double thresholdLimit;
-        private String createdAt;
-    }
 
     // -------------------- Hourly Flow --------------------
     @Data

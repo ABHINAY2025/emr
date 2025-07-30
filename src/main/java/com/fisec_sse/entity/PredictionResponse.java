@@ -1,45 +1,29 @@
 package com.fisec_sse.entity;
-import jakarta.persistence.*;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import lombok.AllArgsConstructor;
-import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "prediction_response")
+@Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class PredictionResponse {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "id")
-    private Integer id;
+    private int id;
 
-    @Column(name = "prediction_hour")
     private String predictionHour;
-
-    @Column(name = "net_cashflow")
-    private Double netCashflow;
-
-    @Column(name = "liquidity_level")
+    private double netCashflow;
     private String liquidityLevel;
-
-    @Column(name = "currency")
     private String currency;
-
-    @Column(name = "trend")
     private String trend;
-
-    @Column(name = "threshold_limit_direction")
     private String thresholdLimitDirection;
-
-    @Column(name = "confidence")
     private Double confidence;
-
-    @Column(name = "threshold_limit")
-    private Double thresholdLimit;
-
-    @Column(name = "created_at")
-    private LocalDateTime createdAt;
+    private double thresholdLimit;
+    private String createdAt;
 }

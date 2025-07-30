@@ -79,7 +79,7 @@ public class FinancialForecastController {
         ExecutorService executor = Executors.newSingleThreadExecutor();
 
         emitters.add(emitter);
-        System.out.println("SSE connection started for /flow_chart/sse");
+        System.out.println("SSE connection started for /flow_chart/sse"); 
 
         executor.submit(() -> {
             try {

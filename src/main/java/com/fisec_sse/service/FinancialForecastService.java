@@ -1,8 +1,9 @@
 package com.fisec_sse.service;
 
-import com.fisec_sse.dto.ApiResponseDto;
+import com.fisec_sse.dto.PredictionResponseDto;
 import com.fisec_sse.dto.overviewResponseDto;
 import com.fisec_sse.entity.GoldLayer1;
+import com.fisec_sse.entity.PredictionResponse;
 import com.fisec_sse.repository.GoldLayer1Repo;
 import com.fisec_sse.repository.PredictionRepository;
 
@@ -23,7 +24,8 @@ public class FinancialForecastService {
     private  GoldLayer1Repo goldLayer1Repo;
 
     @Autowired
-    private  PredictionRepository predictionRepository;
+    private PredictionRepository predictionRepository;
+
 
     private static final double THRESHOLD_LIMIT = 100000000.0;
     private static final double OPENING_BALANCE = 100000000.0;
@@ -76,84 +78,25 @@ public class FinancialForecastService {
     response.setCurrencies(buildCurrencySummary(inflows));
 
     // Step 6: Prediction placeholder
-        // Create a sample PredictionResponse DTO
-        int nextId = 1;  // default
-        OptionalInt maxIdOpt = allData.stream()
-                .mapToInt(txn -> Math.toIntExact(txn.getId()))  // Assuming GoldLayer1 has getId()
-                .max();
+        Optional<PredictionResponse> latestPredictionOpt = predictionRepository.findTopByOrderByIdDesc();
 
-        if (maxIdOpt.isPresent()) {
-            nextId = maxIdOpt.getAsInt() + 1;
+        if (latestPredictionOpt.isPresent()) {
+            PredictionResponse latest = latestPredictionOpt.get();
+
+            PredictionResponseDto dto = new PredictionResponseDto();
+            dto.setId(latest.getId());
+            dto.setPredictionHour(latest.getPredictionHour());
+            dto.setNetCashflow(latest.getNetCashflow());
+            dto.setLiquidityLevel(latest.getLiquidityLevel());
+            dto.setCurrency(latest.getCurrency());
+            dto.setThresholdLimit(latest.getThresholdLimit());
+            dto.setConfidence(latest.getConfidence());
+            dto.setCreatedAt(latest.getCreatedAt());
+            dto.setTrend(latest.getTrend());
+            dto.setThresholdlimitdirection(latest.getThresholdLimitDirection());
+            response.setPredictionResponse(List.of(dto));
         }
 
-// 2. predictionHour — current hour string
-        String predictionHour = LocalDateTime.now().toString();
-
-        double netCashFlow = totalInflow - totalOutflow;
-
-        double netCashFlowRounded = Math.round(netCashFlow * 100.0) / 100.0;
-
-// 4. liquidityLevelStr — some calculation or placeholder
-        double liquidityPercent = (netCashFlow / 10000.0) * 100; // Example: as % of opening balance 10,000
-        String liquidityLevelStr = String.format("%.2f", liquidityPercent);
-
-// 5. currency — pick first txn's currency or default "USD"
-        String currency = allData.isEmpty() ? "USD" : Optional.ofNullable(allData.get(0).getCurrency()).orElse("USD");
-
-// 6. trend — simple example: netCashFlow positive => "UP", negative => "DOWN", zero => "STABLE"
-        String trend = netCashFlow > 0 ? "UP" : (netCashFlow < 0 ? "DOWN" : "STABLE");
-
-// 7. thresholdLimitDirection — example: if liquidityPercent > threshold => "ABOVE", else "BELOW"
-        double thresholdPercent = 80.0; // Example threshold
-        String thresholdLimitDirection = liquidityPercent >= thresholdPercent ? "ABOVE" : "BELOW";
-
-// 8. thresholdLimit — same as thresholdPercent for demo
-        double thresholdLimit = thresholdPercent;
-
-// 9. confidence — placeholder static or some function, say 85.5
-        double confidence = 85.5;
-
-// 10. createdAt — now as string
-        String createdAt = LocalDateTime.now().toString();
-
-
-        // Extract amounts as double stream
-        DoubleSummaryStatistics stats = allData.stream()
-                .mapToDouble(txn -> txn.getAmount().doubleValue())
-                .summaryStatistics();
-
-        double mean = stats.getAverage();
-
-// Calculate variance
-        double variance = allData.stream()
-                .mapToDouble(txn -> {
-                    double diff = txn.getAmount().doubleValue() - mean;
-                    return diff * diff;
-                })
-                .average()
-                .orElse(0.0);
-
-// Standard deviation = volatility
-        double volatility = Math.sqrt(variance);
-
-// Round volatility for output, e.g., to int
-        int volatilityRounded = (int) Math.round(volatility);
-
-// Now populate PredictionResponse DTO dynamically:
-        overviewResponseDto.PredictionResponse prediction = new overviewResponseDto.PredictionResponse();
-
-        prediction.setId(nextId);
-        prediction.setPredictionHour(predictionHour);
-        prediction.setNetCashflow(netCashFlowRounded);
-        prediction.setLiquidityLevel(liquidityLevelStr);
-        prediction.setCurrency(currency);
-        prediction.setVolatility(volatilityRounded);
-        prediction.setThresholdLimit(thresholdLimit);
-        prediction.setConfidence(confidence);
-        prediction.setCreatedAt(createdAt);
-
-// Add prediction to response
-        response.setPredictionResponse(List.of(prediction));
 
         Map<String, Object> responseWrapper = new HashMap<>();
     responseWrapper.put("data", response);
@@ -680,83 +623,33 @@ Map<String, Double> currencyMap = inflows.stream()
         // ✅ Set in response
         response.setCurrencies(currencyList);
 
-    // Create a sample PredictionResponse DTO
-    int nextId = 1;  // default
-    OptionalInt maxIdOpt = allData.stream()
-            .mapToInt(txn -> Math.toIntExact(txn.getId()))  // Assuming GoldLayer1 has getId()
-            .max();
 
-    if (maxIdOpt.isPresent()) {
-        nextId = maxIdOpt.getAsInt() + 1;
+
+
+// Fetch the latest prediction entry
+
+
+    Optional<PredictionResponse> latestPredictionOpt = predictionRepository.findTopByOrderByIdDesc();
+
+    if (latestPredictionOpt.isPresent()) {
+        PredictionResponse latest = latestPredictionOpt.get();
+
+        PredictionResponseDto dto = new PredictionResponseDto();
+        dto.setId(latest.getId());
+        dto.setPredictionHour(latest.getPredictionHour());
+        dto.setNetCashflow(latest.getNetCashflow());
+        dto.setLiquidityLevel(latest.getLiquidityLevel());
+        dto.setCurrency(latest.getCurrency());
+        dto.setThresholdLimit(latest.getThresholdLimit());
+        dto.setConfidence(latest.getConfidence());
+        dto.setCreatedAt(latest.getCreatedAt());
+        dto.setTrend(latest.getTrend());
+        dto.setThresholdlimitdirection(latest.getThresholdLimitDirection());
+        response.setPredictionResponse(List.of(dto));
     }
 
-// 2. predictionHour — current hour string
-    String predictionHour = LocalDateTime.now().toString();
 
 
-    double netCashFlowRounded = Math.round(netCashFlow * 100.0) / 100.0;
-
-// 4. liquidityLevelStr — some calculation or placeholder
-    double liquidityPercent = (netCashFlow / 10000.0) * 100; // Example: as % of opening balance 10,000
-    String liquidityLevelStr = String.format("%.2f", liquidityPercent);
-
-// 5. currency — pick first txn's currency or default "USD"
-    String currency = allData.isEmpty() ? "USD" : Optional.ofNullable(allData.get(0).getCurrency()).orElse("USD");
-
-// 6. trend — simple example: netCashFlow positive => "UP", negative => "DOWN", zero => "STABLE"
-    String trend = netCashFlow > 0 ? "UP" : (netCashFlow < 0 ? "DOWN" : "STABLE");
-
-// 7. thresholdLimitDirection — example: if liquidityPercent > threshold => "ABOVE", else "BELOW"
-    double thresholdPercent = 80.0; // Example threshold
-    String thresholdLimitDirection = liquidityPercent >= thresholdPercent ? "ABOVE" : "BELOW";
-
-// 8. thresholdLimit — same as thresholdPercent for demo
-    double thresholdLimit = thresholdPercent;
-
-// 9. confidence — placeholder static or some function, say 85.5
-    double confidence = 85.5;
-
-// 10. createdAt — now as string
-    String createdAt = LocalDateTime.now().toString();
-
-
-    // Extract amounts as double stream
-    DoubleSummaryStatistics stats = allData.stream()
-            .mapToDouble(txn -> txn.getAmount().doubleValue())
-            .summaryStatistics();
-
-    double mean = stats.getAverage();
-
-// Calculate variance
-    double variance = allData.stream()
-            .mapToDouble(txn -> {
-                double diff = txn.getAmount().doubleValue() - mean;
-                return diff * diff;
-            })
-            .average()
-            .orElse(0.0);
-
-// Standard deviation = volatility
-    double volatility = Math.sqrt(variance);
-
-// Round volatility for output, e.g., to int
-    int volatilityRounded = (int) Math.round(volatility);
-
-// Now populate PredictionResponse DTO dynamically:
-    overviewResponseDto.PredictionResponse prediction = new overviewResponseDto.PredictionResponse();
-
-    prediction.setId(nextId);
-    prediction.setPredictionHour(predictionHour);
-    prediction.setNetCashflow(netCashFlowRounded);
-    prediction.setLiquidityLevel(liquidityLevelStr);
-    prediction.setCurrency(currency);
-    prediction.setVolatility(volatilityRounded);
-    prediction.setThresholdLimit(thresholdLimit);
-    prediction.setConfidence(confidence);
-    prediction.setCreatedAt(createdAt);
-
-// Add prediction to response
-    response.setPredictionResponse(List.of(prediction));
 
     return List.of(response);
 }
