@@ -1,13 +1,12 @@
 package com.fisec_sse.controller;
 
-import com.fisec_sse.dto.Notification;
-import com.fisec_sse.dto.overviewResponseDto;
+import com.fisec_sse.dto.*;
 import com.fisec_sse.repository.PredictionRepository;
+import com.fisec_sse.service.BotService;
 import com.fisec_sse.service.NotificationService;
 import org.springframework.http.MediaType;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import com.fisec_sse.dto.ApiResponseDto;
 import com.fisec_sse.entity.Gold_Layer;
 import com.fisec_sse.repository.Gold_Repository;
 import com.fisec_sse.service.FinancialForecastService;
@@ -42,6 +41,10 @@ public class FinancialForecastController {
 
     @Autowired
     private Gold_Repository goldLayerRepository;
+
+
+    @Autowired
+    private BotService botService;
 
     @Autowired
     private NotificationService notificationService;
@@ -153,5 +156,14 @@ public class FinancialForecastController {
 
         return emitter;
     }
+
+
+    @PostMapping("/send-query")
+    public ResponseEntity<QueryResponse> sendQuery(@RequestBody QueryRequest queryRequest) {
+        QueryResponse response = botService.sendQuery(queryRequest); // returns QueryResponse
+        return ResponseEntity.ok(response); // Spring will convert it to JSON
+    }
+
+
 }
 
