@@ -29,26 +29,26 @@ public class BotService {
             ResponseEntity<String> response = restTemplate.postForEntity(url, entity, String.class);
             String responseBody = response.getBody();
 
-            System.out.println("Raw response: " + responseBody); // Debug
+//            System.out.println("Raw response: " + responseBody); // Debug
 
             JsonNode root = objectMapper.readTree(responseBody);
             JsonNode resultNode = root.path("result");
             JsonNode interpretationNode = resultNode.path("interpretation");
 
             if (interpretationNode.isMissingNode() || interpretationNode.isNull()) {
-                System.out.println("interpretation field is missing or null");
+//                System.out.println("interpretation field is missing or null");
                 return new QueryResponse("unknown", "Interpretation not available");
             }
 
             String interpretation = interpretationNode.asText();
-            System.out.println("Final interpretation: " + interpretation);
+//            System.out.println("Final interpretation: " + interpretation);
 
             QueryResponse queryResponse = new QueryResponse();
             queryResponse.setInterpretation(interpretation);
             return queryResponse;
 
         } catch (Exception e) {
-            System.err.println("Exception: " + e.getMessage());
+//            System.err.println("Exception: " + e.getMessage());
             QueryResponse errorResponse = new QueryResponse();
             errorResponse.setInterpretation("Error occurred while processing your query.");
             return errorResponse;
