@@ -77,7 +77,7 @@ public class FinancialForecastController {
 
 @GetMapping(value = "/flow_chart/sse", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
 public SseEmitter streamEvents() {
-    SseEmitter emitter = new SseEmitter(Long.MAX_VALUE);// Use a defined timeout or Long.MAX_VALUE
+    SseEmitter emitter = new SseEmitter(0L); // No timeout
     AtomicBoolean isCompleted = new AtomicBoolean(false);
     ExecutorService executor = Executors.newSingleThreadExecutor();
     ObjectMapper objectMapper = new ObjectMapper();
@@ -96,35 +96,39 @@ public SseEmitter streamEvents() {
                         try {
                             String jsonNotifications = objectMapper.writeValueAsString(notifications);
                             emitter.send(SseEmitter.event().name("notifications").data(jsonNotifications));
+                            System.out.println("✅ Sent notifications to frontend");
                         } catch (Exception ex) {
-                            logAndExit(ex, emitter, isCompleted, "notifications");
-                            break;
+                            logWarning(ex, "notifications");
                         }
 
                         try {
                             String jsonOverview = objectMapper.writeValueAsString(systemData);
                             emitter.send(SseEmitter.event().name("overview").data(jsonOverview));
+                            System.out.println("✅ Sent overview to frontend");
                         } catch (Exception ex) {
-                            logAndExit(ex, emitter, isCompleted, "overview");
-                            break;
+                            logWarning(ex, "overview");
                         }
 
                         try {
                             emitter.send(SseEmitter.event().name("heartbeat").data("{}"));
+                            System.out.println("✅ Sent heartbeat to frontend");
                         } catch (Exception ex) {
-                            logAndExit(ex, emitter, isCompleted, "heartbeat");
-                            break;
+                            logWarning(ex, "heartbeat");
                         }
                     }
 
-                    Thread.sleep(10000); // Wait before next event
+                    Thread.sleep(10000); // Push updates every 10s
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
-                    System.err.println("SSE thread interrupted");
+                    System.err.println("SSE thread interrupted.");
+                    break;
+                } catch (OutOfMemoryError oom) {
+                    System.err.println("❌ FATAL: OutOfMemoryError in SSE: " + oom.getMessage());
+                    isCompleted.set(true);
                     break;
                 } catch (Exception e) {
-                    System.err.println("Unexpected SSE error: " + e.getMessage());
-                    break;
+                    System.err.println("Unexpected error: " + e.getMessage());
+                    // Continue loop, do not close emitter
                 }
             }
         } finally {
@@ -141,32 +145,23 @@ public SseEmitter streamEvents() {
     });
 
     emitter.onTimeout(() -> {
-        System.out.println("SSE timed out.");
-        emitter.complete();
-        isCompleted.set(true);
-        emitters.remove(emitter);
+        System.out.println("SSE timed out. Not closing emitter.");
+        // Do not complete emitter
     });
 
     emitter.onError((throwable) -> {
-        System.err.println("SSE error: " + throwable.getMessage());
-        emitter.completeWithError(throwable);
-        isCompleted.set(true);
-        emitters.remove(emitter);
+        System.err.println("SSE connection error: " + throwable.getMessage());
+        // Do not complete emitter
     });
 
     return emitter;
 }
 
-
-private void logAndExit(Exception ex, SseEmitter emitter, AtomicBoolean isCompleted, String stage) {
-    System.err.println("Error during SSE stage [" + stage + "]: " + ex.getMessage());
-    try {
-        emitter.completeWithError(ex);
-    } catch (Exception innerEx) {
-        System.err.println("Error completing emitter: " + innerEx.getMessage());
-    }
-    isCompleted.set(true);
+// Just logs non-fatal errors, keeps emitter alive
+private void logWarning(Exception ex, String stage) {
+    System.err.println("⚠️ Non-critical SSE error at [" + stage + "]: " + ex.getMessage());
 }
+
 
 
     @PostMapping("/send-query")
