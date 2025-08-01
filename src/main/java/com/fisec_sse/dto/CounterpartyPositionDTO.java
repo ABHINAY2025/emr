@@ -10,30 +10,21 @@ import java.util.Map;
 
 @Data
 @NoArgsConstructor
-@AllArgsConstructor
 public class CounterpartyPositionDTO {
-    private String name;
+    private String counterpartyName;
     private String status;
     private double inflowAmount;
     private double outflowAmount;
     private double netPosition;
-    private String currency;
-    private String riskRating;
-    private ZonedDateTime lastTransaction;
-    private double exposureLimit;
-    private double currentExposure;
-    private double utilizationPercent;
-    private List<TransactionDTO> transactions;
+    private ZonedDateTime lastTransactionTime;
 
-    @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class TransactionDTO {
-        private String id;
-        private String type;
-        private double amount;
-        private ZonedDateTime timestamp;
-        private String description;
+    public CounterpartyPositionDTO(String counterpartyName, String status, double inflowAmount, double outflowAmount, double netPosition, ZonedDateTime lastTransactionTime) {
+        this.counterpartyName = counterpartyName;
+        this.status = status;
+        this.inflowAmount = inflowAmount;
+        this.outflowAmount = outflowAmount;
+        this.netPosition = netPosition;
+        this.lastTransactionTime = lastTransactionTime;
     }
 
     @Data

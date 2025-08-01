@@ -77,7 +77,7 @@ public class FinancialForecastController {
 
 @GetMapping(value = "/flow_chart/sse", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
 public SseEmitter streamEvents() {
-    SseEmitter emitter = new SseEmitter(TIMEOUT); // Use a defined timeout or Long.MAX_VALUE
+    SseEmitter emitter = new SseEmitter(Long.MAX_VALUE);// Use a defined timeout or Long.MAX_VALUE
     AtomicBoolean isCompleted = new AtomicBoolean(false);
     ExecutorService executor = Executors.newSingleThreadExecutor();
     ObjectMapper objectMapper = new ObjectMapper();

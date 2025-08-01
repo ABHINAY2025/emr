@@ -21,86 +21,59 @@ public class CounterpartyService {
     public Map<String, CounterpartyPositionDTO> getCounterpartyPositions() {
         List<GoldLayer1> records = goldLayer1Repo.findAll();
 
-        // Group by counterparty name — you can choose dbtrName or cdtrName based on your logic
+        // Group by counterparty name (cdtrName used here)
         Map<String, List<GoldLayer1>> groupedByCounterparty =
-                records.stream().collect(Collectors.groupingBy(GoldLayer1::getCdtrName)); // or getDbtrName()
+                records.stream().collect(Collectors.groupingBy(GoldLayer1::getCdtrName));
 
+        // Convert to DTO, sort by net, limit to top 20
+        List<Map.Entry<String, CounterpartyPositionDTO>> dtoList = groupedByCounterparty.entrySet().stream()
+                .map(entry -> {
+                    String counterparty = entry.getKey();
+                    List<GoldLayer1> txns = entry.getValue();
+
+                    double inflow = txns.stream()
+                            .filter(tx -> "inflow".equalsIgnoreCase(tx.getCashFlow()))
+                            .mapToDouble(tx -> tx.getAmount() != null ? tx.getAmount().doubleValue() : 0.0)
+                            .sum();
+
+                    double outflow = txns.stream()
+                            .filter(tx -> "outflow".equalsIgnoreCase(tx.getCashFlow()))
+                            .mapToDouble(tx -> tx.getAmount() != null ? tx.getAmount().doubleValue() : 0.0)
+                            .sum();
+
+                    double net = inflow - outflow;
+
+                    ZonedDateTime latestTime = txns.stream()
+                            .map(GoldLayer1::getCredtm)
+                            .filter(Objects::nonNull)
+                            .map(ldt -> ldt.atZone(ZoneId.systemDefault()))
+                            .max(ZonedDateTime::compareTo)
+                            .orElse(null);
+
+                    String status = txns.stream()
+                            .filter(tx -> tx.getStatus() != null && !tx.getStatus().isEmpty())
+                            .max(Comparator.comparing(GoldLayer1::getCredtm))
+                            .map(GoldLayer1::getStatus)
+                            .orElse("Inactive");
+
+                    CounterpartyPositionDTO dto = new CounterpartyPositionDTO(
+                            counterparty,
+                            status,
+                            inflow,
+                            outflow,
+                            net,
+                            latestTime
+                    );
+
+                    return Map.entry(counterparty, dto);
+                })
+                .sorted((e1, e2) -> Double.compare(e2.getValue().getNetPosition(), e1.getValue().getNetPosition())) // sort by net descending
+                // .limit(20)
+                .collect(Collectors.toList());
+
+        // Build final result map
         Map<String, CounterpartyPositionDTO> result = new LinkedHashMap<>();
-
-        for (Map.Entry<String, List<GoldLayer1>> entry : groupedByCounterparty.entrySet()) {
-            String counterparty = entry.getKey();
-            List<GoldLayer1> txns = entry.getValue();
-
-            double inflow = txns.stream()
-                    .filter(tx -> "inflow".equalsIgnoreCase(tx.getCashFlow()))
-                    .map(tx -> tx.getAmount() != null ? tx.getAmount().doubleValue() : 0.0)
-                    .reduce(0.0, Double::sum);
-
-            double outflow = txns.stream()
-                    .filter(tx -> "outflow".equalsIgnoreCase(tx.getCashFlow()))
-                    .map(tx -> tx.getAmount() != null ? tx.getAmount().doubleValue() : 0.0)
-                    .reduce(0.0, Double::sum);
-
-            double net = inflow - outflow;
-
-            ZonedDateTime latestTime = txns.stream()
-                    .map(GoldLayer1::getCredtm)
-                    .filter(Objects::nonNull)
-                    .map(ldt -> ldt.atZone(ZoneId.systemDefault()))
-                    .max(ZonedDateTime::compareTo)
-                    .orElse(null);
-
-            List<CounterpartyPositionDTO.TransactionDTO> txDtos = txns.stream()
-                    .map(tx -> new CounterpartyPositionDTO.TransactionDTO(
-                            tx.getMsgId(),
-                            tx.getCashFlow(),
-                            tx.getAmount() != null ? tx.getAmount().doubleValue() : 0.0,
-                            tx.getCredtm() != null ? tx.getCredtm().atZone(ZoneId.systemDefault()) : null,
-                            tx.getRmtInfUstrd() != null ? tx.getRmtInfUstrd() : "N/A"
-                    )).collect(Collectors.toList());
-
-            // Static or example values, ideally fetched from a config/db in real-world
-            // Set a static or dynamic exposure limit
-            double exposureLimit = 500000.0; // ideally from DB or config
-
-            // Current exposure based on inflow transactions only
-            double currentExposure = txDtos.stream()
-                    .filter(tx -> "inflow".equalsIgnoreCase(tx.getType()))
-                    .mapToDouble(CounterpartyPositionDTO.TransactionDTO::getAmount)
-                    .sum();
-
-            // Utilization percentage
-            double utilization = (exposureLimit != 0.0)
-                    ? (currentExposure / exposureLimit) * 100
-                    : 0.0;
-
-            // Dummy risk rating and status logic
-            String riskRating = "A"; // Replace with logic or DB data
-            // Determine status dynamically, e.g. from the latest transaction record's status
-            String status = txns.stream()
-                    .filter(tx -> tx.getStatus() != null && !tx.getStatus().isEmpty())
-                    .max(Comparator.comparing(GoldLayer1::getCredtm))
-                    .map(GoldLayer1::getStatus)
-                    .orElse("Inactive");  // fallback
-
-
-            CounterpartyPositionDTO dto = new CounterpartyPositionDTO(
-                    counterparty,
-                    status,
-                    inflow,
-                    outflow,
-                    net,
-                    txns.get(0).getCurrency(),
-                    riskRating,
-                    latestTime,
-                    exposureLimit,
-                    currentExposure,
-                    utilization,
-                    txDtos
-            );
-
-            result.put(counterparty, dto);
-        }
+        dtoList.forEach(entry -> result.put(entry.getKey(), entry.getValue()));
 
         return result;
     }

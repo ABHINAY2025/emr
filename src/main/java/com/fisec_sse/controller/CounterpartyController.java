@@ -30,7 +30,7 @@ public class CounterpartyController {
 
 
 
-        @PostMapping("/activate")
+        @PostMapping("/counterparty/activate")
         public ResponseEntity<Map<String, Object>> activateCounterparty(@RequestParam String counterpartyName) {
             try {
                 Map<String, Object> result = counterpartyService.activateCounterparty(counterpartyName);
@@ -44,7 +44,7 @@ public class CounterpartyController {
             }
         }
 
-    @PostMapping("/deactivate")
+    @PostMapping("/counterparty/deactivate")
     public ResponseEntity<Map<String, Object>> deactivateCounterparty(@RequestParam String counterpartyName) {
         try {
             Map<String, Object> result = counterpartyService.deactivateCounterparty(counterpartyName);
