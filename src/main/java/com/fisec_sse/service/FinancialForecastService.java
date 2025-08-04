@@ -35,7 +35,12 @@ public class FinancialForecastService {
     }
 
     public Map<String, Object> summarize() {
-        List<GoldLayer1> allData = goldLayer1Repo.findAll();  // Ideally filter by today's date in DB
+
+        LocalDate today = LocalDate.now();
+        LocalDateTime startOfDay = today.atStartOfDay();
+        LocalDateTime endOfDay = today.atTime(LocalTime.MAX);
+
+        List<GoldLayer1> allData = goldLayer1Repo.findByCredtmBetween(startOfDay,endOfDay);  // Ideally filter by today's date in DB
 
         // Optional filter flag
         boolean filterByToday = true;

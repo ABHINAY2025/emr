@@ -12,10 +12,11 @@ import org.springframework.web.client.RestTemplate;
 public class BotService {
 
     private final RestTemplate restTemplate;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper;
 
     public BotService(RestTemplate restTemplate) {
         this.restTemplate = restTemplate;
+        this.objectMapper = new ObjectMapper(); // Moved to constructor for consistency
     }
 
     public QueryResponse sendQuery(QueryRequest request) {
@@ -29,31 +30,37 @@ public class BotService {
             ResponseEntity<String> response = restTemplate.postForEntity(url, entity, String.class);
             String responseBody = response.getBody();
 
-//            System.out.println("Raw response: " + responseBody); // Debug
-
-            JsonNode root = objectMapper.readTree(responseBody);
-            JsonNode resultNode = root.path("result");
-            JsonNode interpretationNode = resultNode.path("interpretation");
-
-            if (interpretationNode.isMissingNode() || interpretationNode.isNull()) {
-//                System.out.println("interpretation field is missing or null");
-                return new QueryResponse("unknown", "Interpretation not available");
+            if (responseBody == null || responseBody.isEmpty()) {
+                return QueryResponse.vectorResponse("Empty response from bot service.");
             }
 
-            String interpretation = interpretationNode.asText();
-//            System.out.println("Final interpretation: " + interpretation);
+            JsonNode root = objectMapper.readTree(responseBody);
+            String dbType = root.hasNonNull("db_type") ? root.get("db_type").asText() : "unknown";
 
-            QueryResponse queryResponse = new QueryResponse();
-            queryResponse.setInterpretation(interpretation);
-            return queryResponse;
+            // 👉 Check for Vector separately since its format is nested
+            if ("Vector".equalsIgnoreCase(dbType)) {
+                JsonNode resultNode = root.path("result");
+                String interpretation = resultNode.hasNonNull("interpretation")
+                        ? resultNode.get("interpretation").asText()
+                        : "Interpretation not available";
+                return QueryResponse.vectorResponse(interpretation);
+            }
+
+            // ✅ For SQL and others (flat structure)
+            String interpretation = root.hasNonNull("interpretation")
+                    ? root.get("interpretation").asText()
+                    : "Interpretation not available";
+
+            Object result = root.has("result")
+                    ? objectMapper.convertValue(root.get("result"), Object.class)
+                    : null;
+
+            return QueryResponse.dbResponse(dbType, result, interpretation);
 
         } catch (Exception e) {
-//            System.err.println("Exception: " + e.getMessage());
-            QueryResponse errorResponse = new QueryResponse();
-            errorResponse.setInterpretation("Error occurred while processing your query.");
-            return errorResponse;
+            System.err.println("Exception during bot service call: " + e.getMessage());
+            return QueryResponse.vectorResponse("Error occurred while processing your query.");
         }
     }
-
 
 }
