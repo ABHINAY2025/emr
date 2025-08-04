@@ -18,7 +18,8 @@ public interface GoldLayer1Repo extends JpaRepository<GoldLayer1, Long> {
         // int findMaxId();
 
 
-        List<GoldLayer1> findByCredtmBetween(Date startOfDay, Date endOfDay);
+        List<GoldLayer1> findByCredtmBetween(LocalDateTime startOfDay, LocalDateTime endOfDay);
+
 
         List<GoldLayer1> findByCdtrName(String counterpartyName);
 }
