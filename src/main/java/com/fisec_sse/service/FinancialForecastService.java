@@ -12,7 +12,12 @@ import org.springframework.stereotype.Service;
 
 import java.time.*;
 import java.time.temporal.ChronoUnit;
-import java.util.*;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.ArrayList;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -36,11 +41,12 @@ public class FinancialForecastService {
 
     public Map<String, Object> summarize() {
 
-        LocalDate today = LocalDate.now();
-        LocalDateTime startOfDay = today.atStartOfDay();
-        LocalDateTime endOfDay = today.atTime(LocalTime.MAX);
+LocalDate today = LocalDate.now();
+Date startOfDay = Date.from(today.atStartOfDay(ZoneId.systemDefault()).toInstant());
+Date endOfDay = Date.from(today.atTime(LocalTime.MAX).atZone(ZoneId.systemDefault()).toInstant());
 
-        List<GoldLayer1> allData = goldLayer1Repo.findByCredtmBetween(startOfDay,endOfDay);  // Ideally filter by today's date in DB
+List<GoldLayer1> allData = goldLayer1Repo.findByCredtmBetween(startOfDay, endOfDay);
+
 
         // Optional filter flag
         boolean filterByToday = true;
