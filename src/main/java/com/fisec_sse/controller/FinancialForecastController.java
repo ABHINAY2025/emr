@@ -169,11 +169,7 @@ private void logAndExit(Exception ex, SseEmitter emitter, AtomicBoolean isComple
 }
 
 
-    @PostMapping("/send-query")
-    public ResponseEntity<QueryResponse> sendQuery(@RequestBody QueryRequest queryRequest) {
-        QueryResponse response = botService.sendQuery(queryRequest); // returns QueryResponse
-        return ResponseEntity.ok(response); // Spring will convert it to JSON
-    }
+
 
 
 }
