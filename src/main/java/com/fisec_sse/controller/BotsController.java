@@ -46,9 +46,6 @@ public class BotsController {
         return ResponseEntity.ok(response);
     }
 
-
-
-
     @PostMapping("/send-query")
     public ResponseEntity<QueryResponse> sendQuery(@RequestBody QueryRequest queryRequest) {
         QueryResponse response = botService.sendQuery(queryRequest); // returns QueryResponse
