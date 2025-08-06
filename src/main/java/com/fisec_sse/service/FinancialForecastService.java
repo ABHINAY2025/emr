@@ -359,7 +359,11 @@ private overviewResponseDto.CashOutflows buildOutflowDto(List<GoldLayer1> outflo
     }
 
 public List<overviewResponseDto> overviewResponse() {
-    List<GoldLayer1> allData = goldLayer1Repo.findAll();  // Ideally filter by date at DB level
+    LocalDate today = LocalDate.now();
+    LocalDateTime startOfDay = today.atStartOfDay();               // 2025-08-04T00:00:00
+    LocalDateTime endOfDay = today.atTime(LocalTime.MAX);          // 2025-08-04T23:59:59.999999999
+
+    List<GoldLayer1> allData = goldLayer1Repo.findByCredtmBetween(startOfDay, endOfDay);
 
     overviewResponseDto response = new overviewResponseDto();
     response.setTimestamp(OffsetDateTime.now().toString());

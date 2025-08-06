@@ -20,16 +20,6 @@ public class KafkaController {
         this.kafkaProducerService = kafkaProducerService;
     }
 
-//    @PostMapping("/send-goldLayer")
-//    public ResponseEntity<?> sendGoldLayerList(@RequestBody List<GoldLayer1> goldLayerList) {
-//        List<GoldLayer1> failed = kafkaProducerService.sendGoldLayerList(goldLayerList);
-//
-//        if (failed.isEmpty()) {
-//            return ResponseEntity.ok("All messages sent to topic 'gold' successfully.");
-//        } else {
-//            return ResponseEntity.badRequest().body("Some messages failed to send: " + failed);
-//        }
-//    }
 
     @PostMapping("/send-goldLayer")
     public ResponseEntity<KafkaSendResult> sendGoldLayerList(@RequestBody List<GoldLayer1> goldLayerList) {

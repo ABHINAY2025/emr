@@ -7,6 +7,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.*;
@@ -19,7 +22,13 @@ public class CounterpartyService {
     private GoldLayer1Repo goldLayer1Repo;
 
     public Map<String, CounterpartyPositionDTO> getCounterpartyPositions() {
-        List<GoldLayer1> records = goldLayer1Repo.findAll();
+        // List<GoldLayer1> records = goldLayer1Repo.findAll();
+
+        LocalDate today = LocalDate.now();
+        LocalDateTime startOfDay = today.atStartOfDay();               // 2025-08-04T00:00:00
+        LocalDateTime endOfDay = today.atTime(LocalTime.MAX);          // 2025-08-04T23:59:59.999999999
+
+        List<GoldLayer1> records = goldLayer1Repo.findByCredtmBetween(startOfDay, endOfDay);
 
         // Group by counterparty name (cdtrName used here)
         Map<String, List<GoldLayer1>> groupedByCounterparty =

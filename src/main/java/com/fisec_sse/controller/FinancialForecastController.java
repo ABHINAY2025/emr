@@ -43,8 +43,6 @@ public class FinancialForecastController {
     private Gold_Repository goldLayerRepository;
 
 
-    @Autowired
-    private BotService botService;
 
     @Autowired
     private NotificationService notificationService;
@@ -53,21 +51,6 @@ public class FinancialForecastController {
     public ResponseEntity<List<overviewResponseDto>> getAllPredictionResponses() {
         List<overviewResponseDto> responses = forecastService.overviewResponse();;
         return ResponseEntity.ok(responses);
-    }
-    @PostMapping("/overviews")
-    public String processPayments() {
-        System.out.println("Received customers : "  );
-        ObjectMapper objectMapper = new ObjectMapper();
-        objectMapper.registerModule(new JavaTimeModule());
-        try {
-            List<Gold_Layer> apiResponseDtos = goldLayerRepository.findAll();
-            String customersJson = objectMapper.writeValueAsString(apiResponseDtos);
-            latestCustomersData.set(customersJson);
-            return customersJson;
-        } catch (JsonProcessingException e) {
-            e.printStackTrace();
-            return "Error processing the payments.";
-        }
     }
 
 //    @GetMapping("/overview")
