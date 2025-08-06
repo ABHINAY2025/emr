@@ -7,6 +7,7 @@ import com.fisec_sse.dto.QueryResponse;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class BotService {
@@ -37,19 +38,28 @@ public class BotService {
             JsonNode root = objectMapper.readTree(responseBody);
             String dbType = root.hasNonNull("db_type") ? root.get("db_type").asText() : "unknown";
 
-            // 👉 Check for Vector separately since its format is nested
             if ("Vector".equalsIgnoreCase(dbType)) {
                 JsonNode resultNode = root.path("result");
-                String interpretation = resultNode.hasNonNull("interpretation")
-                        ? resultNode.get("interpretation").asText()
-                        : "Interpretation not available";
+
+                if (!resultNode.hasNonNull("interpretation") || 
+                    "Interpretation not available".equalsIgnoreCase(resultNode.get("interpretation").asText())) {
+                    throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Interpretation not available");
+                }
+
+                String interpretation = resultNode.get("interpretation").asText();
                 return QueryResponse.vectorResponse(interpretation);
             }
+
 
             // ✅ For SQL and others (flat structure)
             String interpretation = root.hasNonNull("interpretation")
                     ? root.get("interpretation").asText()
                     : "Interpretation not available";
+
+            // ❌ Return 503 if interpretation is not meaningful
+            if ("Interpretation not available".equalsIgnoreCase(interpretation)) {
+                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Interpretation not available");
+            }
 
             Object result = root.has("result")
                     ? objectMapper.convertValue(root.get("result"), Object.class)

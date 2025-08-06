@@ -8,6 +8,7 @@ import com.fisec_sse.dto.QueryRequest;
 import com.fisec_sse.dto.QueryResponse;
 import com.fisec_sse.service.ChatClientService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import com.fisec_sse.service.BotService;
@@ -46,9 +47,21 @@ public class BotsController {
         return ResponseEntity.ok(response);
     }
 
-    @PostMapping("/send-query")
-    public ResponseEntity<QueryResponse> sendQuery(@RequestBody QueryRequest queryRequest) {
-        QueryResponse response = botService.sendQuery(queryRequest); // returns QueryResponse
-        return ResponseEntity.ok(response); // Spring will convert it to JSON
+@PostMapping("/send-query")
+public ResponseEntity<QueryResponse> sendQuery(@RequestBody QueryRequest queryRequest) {
+    QueryResponse response = botService.sendQuery(queryRequest); // returns QueryResponse
+
+    // Check if interpretation is missing or invalid
+if (response.getInterpretation() == null ||
+        "Interpretation not available".equalsIgnoreCase(response.getInterpretation()) ||
+        "Error occurred while processing your query.".equalsIgnoreCase(response.getInterpretation())) {
+        System.out.println("response.getInterpretation() = " + response.getInterpretation());
+        return ResponseEntity
+                .status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(response);
     }
+
+    return ResponseEntity.ok(response); // HTTP 200
+}
+
 }
