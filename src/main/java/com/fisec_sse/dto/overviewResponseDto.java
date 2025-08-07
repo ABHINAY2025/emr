@@ -1,5 +1,6 @@
 package com.fisec_sse.dto;
 
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -7,15 +8,33 @@ import lombok.NoArgsConstructor;
 import java.util.List;
 import java.util.Map;
 
+import com.fasterxml.jackson.core.JsonGenerator;
+import com.fasterxml.jackson.databind.JsonSerializer;
+import com.fasterxml.jackson.databind.SerializerProvider;
+
+import java.io.IOException;
+
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class overviewResponseDto {
 
     private String timestamp;
+//    private double totalCashPosition;
+//    private double totalInflows;
+//    private double totalOutflows;
+//    private double netCashFlow;
+
+    @JsonSerialize(using = HumanReadableDoubleSerializer.class)
     private double totalCashPosition;
+
+    @JsonSerialize(using = HumanReadableDoubleSerializer.class)
     private double totalInflows;
+
+    @JsonSerialize(using = HumanReadableDoubleSerializer.class)
     private double totalOutflows;
+
+    @JsonSerialize(using = HumanReadableDoubleSerializer.class)
     private double netCashFlow;
 
     private List<PredictionResponseDto> predictionResponse;
@@ -24,6 +43,22 @@ public class overviewResponseDto {
     private CashOutflows cashOutflows;
     private MarketHours marketHours;
     private List<Currency> currencies;
+
+    public static class HumanReadableDoubleSerializer extends JsonSerializer<Double> {
+
+        @Override
+        public void serialize(Double value, JsonGenerator gen, SerializerProvider serializers) throws IOException {
+            if (value >= 1_000_000_000) {
+                gen.writeString(String.format("%.1fB", value / 1_000_000_000));
+            } else if (value >= 1_000_000) {
+                gen.writeString(String.format("%.1fM", value / 1_000_000));
+            } else if (value >= 1_000) {
+                gen.writeString(String.format("%.1fK", value / 1_000));
+            } else {
+                gen.writeString(String.format("%.0f", value));
+            }
+        }
+    }
 
 
     // -------------------- Hourly Flow --------------------
@@ -122,4 +157,6 @@ public static class OutflowGroup {
         private double percentage;
 
     }
+
+
 }
