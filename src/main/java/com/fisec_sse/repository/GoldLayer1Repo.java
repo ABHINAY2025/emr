@@ -14,9 +14,6 @@ import java.util.List;
 @Repository
 public interface GoldLayer1Repo extends JpaRepository<GoldLayer1, Long> {
 
-        // @Query("SELECT COALESCE(MAX(g.id), 0) FROM GoldLayer1 g")
-        // int findMaxId();
-
 
         List<GoldLayer1> findByCredtmBetween(LocalDateTime startOfDay, LocalDateTime endOfDay);
 

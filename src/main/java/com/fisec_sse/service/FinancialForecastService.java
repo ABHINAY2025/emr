@@ -34,25 +34,35 @@ public class FinancialForecastService {
         return summarize();
     }
 
-    public Map<String, Object> summarize() {
+public Map<String, Object> summarize() {
 
 LocalDate today = LocalDate.now();
 LocalDateTime startOfDay = today.atStartOfDay();               // 2025-08-04T00:00:00
 LocalDateTime endOfDay = today.atTime(LocalTime.MAX);          // 2025-08-04T23:59:59.999999999
 
-List<GoldLayer1> allData = goldLayer1Repo.findByCredtmBetween(startOfDay, endOfDay);
+List<GoldLayer1> filteredData = goldLayer1Repo.findByCredtmBetween(startOfDay, endOfDay);
 
 
-        // Optional filter flag
-        boolean filterByToday = true;
+// // Current time
+// LocalDateTime now = LocalDateTime.now();
 
-        // Filter data by today's date if flag is true
-        Stream<GoldLayer1> filteredStream = allData.stream();
-        if (filterByToday) {
-            filteredStream = filteredStream.filter(txn ->
-                    txn.getCredtm() != null && txn.getCredtm().toLocalDate().isEqual(LocalDate.now()));
-        }
-        List<GoldLayer1> filteredData = filteredStream.collect(Collectors.toList());
+// // 30 seconds before now
+// LocalDateTime thirtySecondsAgo = now.minusSeconds(60);
+
+// // Query data between (now - 30 sec) and now
+// List<GoldLayer1> filteredData = goldLayer1Repo.findByCredtmBetween(thirtySecondsAgo, now);
+
+
+        // // Optional filter flag
+        // boolean filterByToday = true;
+
+        // // Filter data by today's date if flag is true
+        // Stream<GoldLayer1> filteredStream = allData.stream();
+        // if (filterByToday) {
+        //     filteredStream = filteredStream.filter(txn ->
+        //             txn.getCredtm() != null && txn.getCredtm().toLocalDate().isEqual(LocalDate.now()));
+        // }
+        // List<GoldLayer1> filteredData = filteredStream.collect(Collectors.toList());
 
         overviewResponseDto response = new overviewResponseDto();
         response.setTimestamp(OffsetDateTime.now().toString());
@@ -74,7 +84,7 @@ List<GoldLayer1> allData = goldLayer1Repo.findByCredtmBetween(startOfDay, endOfD
     response.setCashInflows(inflowDto);
 
     // Step 3: Outflow details
-    overviewResponseDto.CashOutflows outflowDto = buildOutflowDto(outflows, allData);
+    overviewResponseDto.CashOutflows outflowDto = buildOutflowDto(outflows, filteredData);
     response.setCashOutflows(outflowDto);
 
     // Step 4: Market hours (can be static or dynamic)
@@ -140,11 +150,22 @@ private Map<String, List<GoldLayer1>> groupByCashFlow(List<GoldLayer1> data) {
         }
         List<GoldLayer1> filteredInflows = stream.collect(Collectors.toList());
 
-        Map<String, Double> inflowByHour = filteredInflows.stream()
-                .collect(Collectors.groupingBy(
-                        txn -> txn.getCredtm().toLocalTime().truncatedTo(ChronoUnit.HOURS).toString().substring(0, 5),
-                        Collectors.summingDouble(txn -> txn.getAmount().doubleValue())
-                ));
+Map<String, Double> inflowByHour = new TreeMap<>(Comparator.reverseOrder());
+inflowByHour.putAll(
+    inflows.stream()
+        .collect(Collectors.groupingBy(
+            txn -> {
+                LocalTime time = txn.getCredtm().toLocalTime();
+                int hour = time.getHour();
+                int minute = time.getMinute();
+                int second = time.getSecond();
+                int roundedSecond = (second < 30) ? 0 : 30;
+                return String.format("%02d:%02d:%02d", hour, minute, roundedSecond);
+            },
+            Collectors.summingDouble(txn -> txn.getAmount().doubleValue())
+        ))
+);
+
 
         Map<String, Map<String, Double>> inflowMap = new HashMap<>();
         double totalInflow = 0.0;
@@ -212,12 +233,21 @@ private overviewResponseDto.CashOutflows buildOutflowDto(List<GoldLayer1> outflo
     List<GoldLayer1> filteredData = dataStream.collect(Collectors.toList());
 
 // Calculate outflow by hour from filtered outflows only
-    Map<String, Double> outflowByHour = filteredData.stream()
-            .filter(txn -> "outflow".equalsIgnoreCase(txn.getCashFlow()))
-            .collect(Collectors.groupingBy(
-                    txn -> txn.getCredtm().toLocalTime().truncatedTo(ChronoUnit.HOURS).toString().substring(0, 5),
-                    Collectors.summingDouble(txn -> txn.getAmount().doubleValue())
-            ));
+Map<String, Double> outflowByHour = new TreeMap<>(Comparator.reverseOrder());
+outflowByHour.putAll(
+    outflows.stream()
+        .collect(Collectors.groupingBy(
+            txn -> {
+                LocalTime time = txn.getCredtm().toLocalTime();
+                int hour = time.getHour();
+                int minute = time.getMinute();
+                int second = time.getSecond();
+                int roundedSecond = (second < 30) ? 0 : 30;
+                return String.format("%02d:%02d:%02d", hour, minute, roundedSecond);
+            },
+            Collectors.summingDouble(txn -> txn.getAmount().doubleValue())
+        ))
+);
 
     Map<String, Map<String, double[]>> outflowMap = new HashMap<>();
 
@@ -406,11 +436,21 @@ public List<overviewResponseDto> overviewResponse() {
     response.setTotalCashPosition(totalInflow);
 
     // Hourly inflows
-Map<String, Double> inflowByHour = inflows.stream()
+Map<String, Double> inflowByHour = new TreeMap<>(Comparator.reverseOrder());
+inflowByHour.putAll(
+    inflows.stream()
         .collect(Collectors.groupingBy(
-                txn -> txn.getCredtm().toLocalTime().truncatedTo(ChronoUnit.HOURS).toString().substring(0, 5),
-                Collectors.summingDouble(txn -> txn.getAmount().doubleValue())
-        ));
+            txn -> {
+                LocalTime time = txn.getCredtm().toLocalTime();
+                int hour = time.getHour();
+                int minute = time.getMinute();
+                int second = time.getSecond();
+                int roundedSecond = (second < 30) ? 0 : 30;
+                return String.format("%02d:%02d:%02d", hour, minute, roundedSecond);
+            },
+            Collectors.summingDouble(txn -> txn.getAmount().doubleValue())
+        ))
+);
 
 // double totalInflow = 0.0;
 Map<String, Map<String, Double>> inflowMap = new HashMap<>();
@@ -478,11 +518,22 @@ Map<String, Map<String, Double>> inflowMap = new HashMap<>();
 
 
             // Hourly outflows
-            Map<String, Double> outflowByHour = outflows.stream()
-                    .collect(Collectors.groupingBy(
-                            txn -> txn.getCredtm().toLocalTime().truncatedTo(ChronoUnit.HOURS).toString().substring(0, 5),
-                            Collectors.summingDouble(txn -> txn.getAmount().doubleValue())
-                    ));
+Map<String, Double> outflowByHour = new TreeMap<>(Comparator.reverseOrder());
+outflowByHour.putAll(
+    outflows.stream()
+        .collect(Collectors.groupingBy(
+            txn -> {
+                LocalTime time = txn.getCredtm().toLocalTime();
+                int hour = time.getHour();
+                int minute = time.getMinute();
+                int second = time.getSecond();
+                int roundedSecond = (second < 30) ? 0 : 30;
+                return String.format("%02d:%02d:%02d", hour, minute, roundedSecond);
+            },
+            Collectors.summingDouble(txn -> txn.getAmount().doubleValue())
+        ))
+);
+
 
                 overviewResponseDto.HourlyCashFlow hourly = new overviewResponseDto.HourlyCashFlow();
 
@@ -657,9 +708,6 @@ Map<String, Double> currencyMap = inflows.stream()
         dto.setThresholdlimitdirection(latest.getThresholdLimitDirection());
         response.setPredictionResponse(List.of(dto));
     }
-
-
-
 
     return List.of(response);
 }
