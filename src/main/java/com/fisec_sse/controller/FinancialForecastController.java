@@ -128,7 +128,7 @@ public class FinancialForecastController {
         });
 
         emitter.onError((throwable) -> {
-            System.err.println("SSE error: " + throwable.getMessage());
+            // System.err.println("SSE error: " + throwable.getMessage());
             cleanup.run();
         });
 
@@ -137,7 +137,7 @@ public class FinancialForecastController {
 
 
 private void logAndExit(Exception ex, SseEmitter emitter, AtomicBoolean isCompleted, String source) {
-    System.err.println("Error in SSE (" + source + "): " + ex.getMessage());
+    // System.err.println("Error in SSE (" + source + "): " + ex.getMessage());
     isCompleted.set(true);
     try {
         emitter.complete(); // Don't call completeWithError, avoid HTTP error mapping
