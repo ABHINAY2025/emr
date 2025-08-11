@@ -13,6 +13,7 @@ import com.fisec_sse.service.FinancialForecastService;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -24,6 +25,9 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -31,10 +35,10 @@ import java.util.concurrent.atomic.AtomicReference;
 @RequestMapping("/api")
 public class FinancialForecastController {
 
-    private final List<SseEmitter> emitters = new CopyOnWriteArrayList<>();
+    private final List<SseEmitter> emitters = Collections.synchronizedList(new ArrayList<>());
+    private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(10);
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
-    private static final long TIMEOUT = 3600L * 1000; // 1 hour in milliseconds
-    private final AtomicReference<String> latestCustomersData = new AtomicReference<>(); // Ho
 
     @Autowired
     private FinancialForecastService forecastService;
@@ -53,102 +57,92 @@ public class FinancialForecastController {
         return ResponseEntity.ok(responses);
     }
 
-//    @GetMapping("/overview")
-//    public String  getSummary() {
-//       return "working";
-//    }
 
-@GetMapping(value = "/flow_chart/sse", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-public SseEmitter streamEvents() {
-    SseEmitter emitter = new SseEmitter(Long.MAX_VALUE);// Use a defined timeout or Long.MAX_VALUE
-    AtomicBoolean isCompleted = new AtomicBoolean(false);
-    ExecutorService executor = Executors.newSingleThreadExecutor();
-    ObjectMapper objectMapper = new ObjectMapper();
 
-    emitters.add(emitter);
-    System.out.println("SSE connection started for /flow_chart/sse");
 
-    executor.submit(() -> {
-        try {
-            while (!isCompleted.get()) {
+
+    @GetMapping(value = "/flow_chart/sse", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter streamEvents() {
+        SseEmitter emitter = new SseEmitter(5 * 60 * 1000L); // 5 minutes timeout
+        AtomicBoolean isCompleted = new AtomicBoolean(false);
+
+        emitters.add(emitter);
+        System.out.println("SSE connection started for /flow_chart/sse");
+
+        ScheduledFuture<?> task = scheduler.scheduleAtFixedRate(() -> {
+            if (isCompleted.get()) return;
+
+            try {
+                Map<String, Object> systemData = forecastService.summarizeAllFromDb();
+                List<Notification> notifications = notificationService.analyze(systemData);
+
+                // Send notifications
                 try {
-                    Map<String, Object> systemData = forecastService.summarizeAllFromDb();
-                    List<Notification> notifications = notificationService.analyze(systemData);
-
-                    if (emitter != null) {
-                        try {
-                            String jsonNotifications = objectMapper.writeValueAsString(notifications);
-                            emitter.send(SseEmitter.event().name("notifications").data(jsonNotifications));
-                        } catch (Exception ex) {
-                            logAndExit(ex, emitter, isCompleted, "notifications");
-                            break;
-                        }
-
-                        try {
-                            String jsonOverview = objectMapper.writeValueAsString(systemData);
-                            emitter.send(SseEmitter.event().name("overview").data(jsonOverview));
-                        } catch (Exception ex) {
-                            logAndExit(ex, emitter, isCompleted, "overview");
-                            break;
-                        }
-
-                        try {
-                            emitter.send(SseEmitter.event().name("heartbeat").data("{}"));
-                        } catch (Exception ex) {
-                            logAndExit(ex, emitter, isCompleted, "heartbeat");
-                            break;
-                        }
-                    }
-
-                    Thread.sleep(10000); // Wait before next event
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    System.err.println("SSE thread interrupted");
-                    break;
-                } catch (Exception e) {
-                    System.err.println("Unexpected SSE error: " + e.getMessage());
-                    break;
+                    String jsonNotifications = objectMapper.writeValueAsString(notifications);
+                    emitter.send(SseEmitter.event().name("notifications").data(jsonNotifications));
+                } catch (Exception ex) {
+                    logAndExit(ex, emitter, isCompleted, "notifications");
+                    return;
                 }
+
+                // Send system overview
+                try {
+                    String jsonOverview = objectMapper.writeValueAsString(systemData);
+                    emitter.send(SseEmitter.event().name("overview").data(jsonOverview));
+                } catch (Exception ex) {
+                    logAndExit(ex, emitter, isCompleted, "overview");
+                    return;
+                }
+
+                // Heartbeat
+                try {
+                    emitter.send(SseEmitter.event().name("heartbeat").data("{}"));
+                } catch (Exception ex) {
+                    logAndExit(ex, emitter, isCompleted, "heartbeat");
+                }
+
+            } catch (Exception e) {
+                System.err.println("Unexpected SSE error: " + e.getMessage());
+                logAndExit(e, emitter, isCompleted, "loop");
             }
-        } finally {
-            emitters.remove(emitter);
-            executor.shutdown();
-            System.out.println("SSE loop exited and resources cleaned up.");
-        }
-    });
+        }, 0, 10, TimeUnit.SECONDS); // Run every 10 seconds
 
-    emitter.onCompletion(() -> {
-        System.out.println("SSE completed by client.");
-        isCompleted.set(true);
-        emitters.remove(emitter);
-    });
+        // Cleanup handlers
+        Runnable cleanup = () -> {
+            if (!isCompleted.getAndSet(true)) {
+                task.cancel(true);
+                emitter.complete();
+                emitters.remove(emitter);
+                System.out.println("Emitter cleaned up");
+            }
+        };
 
-    emitter.onTimeout(() -> {
-        System.out.println("SSE timed out.");
-        emitter.complete();
-        isCompleted.set(true);
-        emitters.remove(emitter);
-    });
+        emitter.onCompletion(() -> {
+            System.out.println("SSE completed by client.");
+            cleanup.run();
+        });
 
-    emitter.onError((throwable) -> {
-        System.err.println("SSE error: " + throwable.getMessage());
-        emitter.completeWithError(throwable);
-        isCompleted.set(true);
-        emitters.remove(emitter);
-    });
+        emitter.onTimeout(() -> {
+            System.out.println("SSE timed out.");
+            cleanup.run();
+        });
 
-    return emitter;
-}
+        emitter.onError((throwable) -> {
+            // System.err.println("SSE error: " + throwable.getMessage());
+            cleanup.run();
+        });
 
-
-private void logAndExit(Exception ex, SseEmitter emitter, AtomicBoolean isCompleted, String stage) {
-    System.err.println("Error during SSE stage [" + stage + "]: " + ex.getMessage());
-    try {
-        emitter.completeWithError(ex);
-    } catch (Exception innerEx) {
-        System.err.println("Error completing emitter: " + innerEx.getMessage());
+        return emitter;
     }
+
+
+private void logAndExit(Exception ex, SseEmitter emitter, AtomicBoolean isCompleted, String source) {
+    // System.err.println("Error in SSE (" + source + "): " + ex.getMessage());
     isCompleted.set(true);
+    try {
+        emitter.complete(); // Don't call completeWithError, avoid HTTP error mapping
+    } catch (Exception ignore) {}
+    emitters.remove(emitter);
 }
 
 

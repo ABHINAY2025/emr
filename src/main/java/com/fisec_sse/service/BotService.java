@@ -4,6 +4,10 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fisec_sse.dto.QueryRequest;
 import com.fisec_sse.dto.QueryResponse;
+
+import java.util.HashMap;
+import java.util.Map;
+
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
@@ -27,50 +31,67 @@ public class BotService {
         headers.setContentType(MediaType.APPLICATION_JSON);
         HttpEntity<QueryRequest> entity = new HttpEntity<>(request, headers);
 
-        try {
-            ResponseEntity<String> response = restTemplate.postForEntity(url, entity, String.class);
-            String responseBody = response.getBody();
+try {
+    ResponseEntity<String> response = restTemplate.postForEntity(url, entity, String.class);
+    String responseBody = response.getBody();
 
-            if (responseBody == null || responseBody.isEmpty()) {
-                return QueryResponse.vectorResponse("Empty response from bot service.");
-            }
+    if (responseBody == null || responseBody.isEmpty()) {
+        return QueryResponse.vectorResponse("Empty response from bot service.");
+    }
 
-            JsonNode root = objectMapper.readTree(responseBody);
-            String dbType = root.hasNonNull("db_type") ? root.get("db_type").asText() : "unknown";
+    JsonNode root = objectMapper.readTree(responseBody);
+    String dbType = root.hasNonNull("db_type") ? root.get("db_type").asText() : "unknown";
 
-            if ("Vector".equalsIgnoreCase(dbType)) {
-                JsonNode resultNode = root.path("result");
+    // ✅ Vector-specific response
+    if ("Vector".equalsIgnoreCase(dbType)) {
+        JsonNode resultNode = root.path("result");
 
-                if (!resultNode.hasNonNull("interpretation") || 
-                    "Interpretation not available".equalsIgnoreCase(resultNode.get("interpretation").asText())) {
-                    throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Interpretation not available");
-                }
-
-                String interpretation = resultNode.get("interpretation").asText();
-                return QueryResponse.vectorResponse(interpretation);
-            }
-
-
-            // ✅ For SQL and others (flat structure)
-            String interpretation = root.hasNonNull("interpretation")
-                    ? root.get("interpretation").asText()
-                    : "Interpretation not available";
-
-            // ❌ Return 503 if interpretation is not meaningful
-            if ("Interpretation not available".equalsIgnoreCase(interpretation)) {
-                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Interpretation not available");
-            }
-
-            Object result = root.has("result")
-                    ? objectMapper.convertValue(root.get("result"), Object.class)
-                    : null;
-
-            return QueryResponse.dbResponse(dbType, result, interpretation);
-
-        } catch (Exception e) {
-            System.err.println("Exception during bot service call: " + e.getMessage());
-            return QueryResponse.vectorResponse("Error occurred while processing your query.");
+        if (!resultNode.hasNonNull("interpretation") || 
+            "Interpretation not available".equalsIgnoreCase(resultNode.get("interpretation").asText())) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Interpretation not available");
         }
+
+        String interpretation = resultNode.get("interpretation").asText();
+        return QueryResponse.vectorResponse(interpretation);
+    }
+
+    // ✅ Generic-specific response
+    if ("Generic".equalsIgnoreCase(dbType)) {
+        if (!root.hasNonNull("interpretation") || 
+            "Interpretation not available".equalsIgnoreCase(root.get("interpretation").asText())) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Interpretation not available");
+        }
+
+        String interpretation = root.get("interpretation").asText();
+        String content = root.hasNonNull("result") ? root.get("result").asText() : "";
+
+        Map<String, Object> genericResponse = new HashMap<>();
+        genericResponse.put("type", "Generic");
+        genericResponse.put("message", interpretation);
+        genericResponse.put("content", content);
+
+        return QueryResponse.genericResponse(interpretation, content);
+    }
+
+    // ✅ For SQL and other dbTypes
+    String interpretation = root.hasNonNull("interpretation")
+            ? root.get("interpretation").asText()
+            : "Interpretation not available";
+
+    if ("Interpretation not available".equalsIgnoreCase(interpretation)) {
+        throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Interpretation not available");
+    }
+
+    Object result = root.has("result")
+            ? objectMapper.convertValue(root.get("result"), Object.class)
+            : null;
+
+    return QueryResponse.dbResponse(dbType, result, interpretation);
+
+} catch (Exception e) {
+    System.err.println("Exception during bot service call: " + e.getMessage());
+    return QueryResponse.vectorResponse("Error occurred while processing your query.");
+}
     }
 
 }

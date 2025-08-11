@@ -17,12 +17,16 @@ public class QueryResponse {
 
     private String interpretation;
 
-
     public static QueryResponse vectorResponse(String interpretation) {
         return new QueryResponse("Vector", null, interpretation);
     }
 
     public static QueryResponse dbResponse(String dbType, Object result, String interpretation) {
         return new QueryResponse(dbType, result, interpretation);
+    }
+
+    // ✅ Add this method for Generic responses
+    public static QueryResponse genericResponse(String content, String interpretation) {
+        return new QueryResponse("Generic", content, interpretation);
     }
 }
