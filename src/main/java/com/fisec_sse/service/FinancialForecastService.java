@@ -256,10 +256,10 @@ private overviewResponseDto.CashOutflows buildOutflowDto(List<GoldLayer1> outflo
 
 // Filter allData by today's date if filterByToday is true
     Stream<GoldLayer1> dataStream = allData.stream();
-    if (filterByToday) {
-        dataStream = dataStream.filter(txn -> txn.getCredtm() != null &&
-                txn.getCredtm().toLocalDate().isEqual(LocalDate.now()));
-    }
+//    if (filterByToday) {
+//        dataStream = dataStream.filter(txn -> txn.getCredtm() != null &&
+//                txn.getCredtm().toLocalDate().isEqual(LocalDate.now()));
+//    }
     List<GoldLayer1> filteredData = dataStream.collect(Collectors.toList());
 
 // Calculate outflow by hour from filtered outflows only
@@ -455,7 +455,7 @@ List<GoldLayer1> allData = goldLayer1Repo.findByCredtmBetween(startTimeLocal, en
     response.setTimestamp(OffsetDateTime.now().toString());
 
     // Toggle this flag to enable or disable filtering by today's date
-    boolean filterByToday = true;
+    boolean filterByToday = false;
 
     Stream<GoldLayer1> stream = allData.stream();
 
@@ -509,10 +509,10 @@ Map<String, Map<String, Double>> inflowMap = new HashMap<>();
 
     for (GoldLayer1 txn : allData) {
         if (filterByToday) {
-            if (txn.getCredtm() == null ||
-                    !txn.getCredtm().toLocalDate().isEqual(LocalDate.now())) {
-                continue;  // Skip non-today transactions
-            }
+//            if (txn.getCredtm() == null ||
+//                    !txn.getCredtm().toLocalDate().isEqual(LocalDate.now())) {
+//                continue;  // Skip non-today transactions
+//            }
         }
 
         String flow = txn.getCashFlow();
@@ -598,10 +598,10 @@ outflowByHour.putAll(
     for (GoldLayer1 txn : allData) {
         // Add date filter here
         if (filterByToday) {
-            if (txn.getCredtm() == null ||
-                    !txn.getCredtm().toLocalDate().isEqual(LocalDate.now())) {
-                continue;  // Skip transactions not from today
-            }
+//            if (txn.getCredtm() == null ||
+//                    !txn.getCredtm().toLocalDate().isEqual(LocalDate.now())) {
+//                continue;  // Skip transactions not from today
+//            }
         }
 
         String flow = txn.getCashFlow();
