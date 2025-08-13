@@ -171,7 +171,7 @@ private Map<String, List<GoldLayer1>> groupByCashFlow(List<GoldLayer1> data) {
     List<overviewResponseDto.InflowGroup> inflowGroups = new ArrayList<>();
 
     private overviewResponseDto.CashInflows buildInflowDto(List<GoldLayer1> inflows) {
-        boolean filterByToday = true;  // toggle this as needed
+        boolean filterByToday = false;  // toggle this as needed
 
         Stream<GoldLayer1> stream = inflows.stream();
         // if (filterByToday) {

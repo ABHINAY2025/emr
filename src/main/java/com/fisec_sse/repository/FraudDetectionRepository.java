@@ -1,5 +1,7 @@
 package com.fisec_sse.repository;
 
+import com.fisec_sse.dto.TopTransactionProjection;
+import com.fisec_sse.dto.TypeCountProjection;
 import com.fisec_sse.projection.FraudDetectionProjection;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -39,4 +41,33 @@ public interface FraudDetectionRepository extends JpaRepository<GoldLayer1, Long
     """, nativeQuery = true)
     long countFraudTransactions();
 
+
+    @Query(value = """
+    SELECT 
+        g.dbtr_nm AS customerName,
+        g.amount AS amount,
+        f.msgid AS messageId,
+        f.anomaly_score AS riskScoreValue,
+        f.fraud_type AS typeAndStatus,
+        f.detection_timestamp AS date
+    FROM goldlayer1 g
+    JOIN fraud_detections f 
+        ON g.msgid = f.msgid
+    ORDER BY f.anomaly_score DESC
+    LIMIT 5
+    """, nativeQuery = true)
+    List<TopTransactionProjection> findTop5FraudTransactions();
+
+    @Query(value = """
+    SELECT COUNT(DISTINCT f.fraud_type) 
+    FROM fraud_detections f
+    """, nativeQuery = true)
+    long countDistinctTypeAndStatus();
+
+        @Query(value = """
+        SELECT f.fraud_type AS typeName, COUNT(*) AS count
+        FROM fraud_detections f
+        GROUP BY f.fraud_type
+        """, nativeQuery = true)
+    List<TypeCountProjection> countFraudTypeWithName();
 }

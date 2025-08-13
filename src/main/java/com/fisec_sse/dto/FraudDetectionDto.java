@@ -25,4 +25,5 @@ public class FraudDetectionDto {
     private String creditor_bank_name;
     private String transaction_date;
     private String fraud_status;
+
 }

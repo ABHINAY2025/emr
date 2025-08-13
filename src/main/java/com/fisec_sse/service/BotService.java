@@ -93,5 +93,4 @@ try {
     return QueryResponse.vectorResponse("Error occurred while processing your query.");
 }
     }
-
 }
