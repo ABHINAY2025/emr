@@ -29,23 +29,27 @@ public class BotsController {
     @Autowired
     private BotService botService;
 
-    @PostMapping("/chat")
-    public ResponseEntity<Map<String, Object>> chat(@RequestBody ChatRequest chatRequest) {
-        String reply = chatClientService.sendMessage(chatRequest);
+@RequestMapping("/chat")
+public ResponseEntity<Map<String, Object>> chat(@RequestBody ChatRequest chatRequest) {
+    // Set prompt from message
+    chatRequest.setPrompt(chatRequest.getMessage());
 
-        ObjectMapper mapper = new ObjectMapper();
-        Map<String, Object> response = new HashMap<>();
-        try {
-            // Try to parse reply as a JSON array (list of rules)
-            List<?> parsedList = mapper.readValue(reply, List.class);
-            response.put("data", parsedList);  // if JSON array
-        } catch (JsonProcessingException e) {
-            // Not a JSON array - treat it as plain string
-            response.put("data", Collections.singletonList(reply));
-        }
+    // Pass ChatRequest directly
+    String reply = chatClientService.sendMessage(chatRequest);
 
-        return ResponseEntity.ok(response);
+    ObjectMapper mapper = new ObjectMapper();
+    Map<String, Object> response = new HashMap<>();
+    try {
+        List<?> parsedList = mapper.readValue(reply, List.class);
+        response.put("data", parsedList);
+    } catch (JsonProcessingException e) {
+        response.put("data", Collections.singletonList(reply));
     }
+
+    return ResponseEntity.ok(response);
+}
+
+
 
 @PostMapping("/send-query")
 public ResponseEntity<QueryResponse> sendQuery(@RequestBody QueryRequest queryRequest) {

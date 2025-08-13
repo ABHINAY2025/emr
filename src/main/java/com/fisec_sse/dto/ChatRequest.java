@@ -1,4 +1,3 @@
-
 package com.fisec_sse.dto;
 
 import lombok.AllArgsConstructor;
@@ -11,4 +10,12 @@ import lombok.NoArgsConstructor;
 public class ChatRequest {
     private String session_id;
     private String message;
+    private String prompt;
+
+    // Optional: helper method to set prompt automatically from message
+    public void preparePrompt() {
+        this.prompt = this.message;
+    }
+
+
 }

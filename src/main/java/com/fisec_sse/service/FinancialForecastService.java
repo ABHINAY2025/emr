@@ -174,10 +174,10 @@ private Map<String, List<GoldLayer1>> groupByCashFlow(List<GoldLayer1> data) {
         boolean filterByToday = true;  // toggle this as needed
 
         Stream<GoldLayer1> stream = inflows.stream();
-        if (filterByToday) {
-            stream = stream.filter(txn -> txn.getCredtm() != null &&
-                    txn.getCredtm().toLocalDate().isEqual(LocalDate.now()));
-        }
+        // if (filterByToday) {
+        //     stream = stream.filter(txn -> txn.getCredtm() != null &&
+        //             txn.getCredtm().toLocalDate().isEqual(LocalDate.now()));
+        // }
         List<GoldLayer1> filteredInflows = stream.collect(Collectors.toList());
 
 Map<String, Double> inflowByHour = new TreeMap<>(Comparator.reverseOrder());
