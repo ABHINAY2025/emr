@@ -1,6 +1,7 @@
 package com.fisec_sse.controller;
 
 import com.fisec_sse.dto.FraudDetectionResponse;
+import com.fisec_sse.dto.SuspiciousFileDTO;
 import com.fisec_sse.dto.TopTransactionProjection;
 import com.fisec_sse.dto.TypeCountProjection;
 import com.fisec_sse.service.FraudDetectionService;
@@ -10,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/transactions")
@@ -32,9 +34,10 @@ public class FraudDetectionController {
     }
 
     @GetMapping("/top5")
-    public List<TopTransactionProjection> getTop5Anomalies() {
-        return service.getTop5ByAnomalyScore();
+    public Map<String, Object> getTop5Anomalies() {
+        return service.getFraudSummary();
     }
+
 
     @GetMapping("/fraud/count")
     public ResponseEntity<List<TypeCountProjection>> getDistinctTypeAndStatusCount() {

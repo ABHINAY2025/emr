@@ -16,8 +16,8 @@ import org.springframework.web.client.RestTemplate;
 public class ChatClientService {
 
     private final RestTemplate restTemplate = new RestTemplate();
-     private final String fastApiUrl = "http://192.168.1.3:8004/chat"; //3
-//    private final String fastApiUrl = "http://10.30.0.20:8004/chat";
+//     private final String fastApiUrl = "http://192.168.1.9:8004/chat"; //3
+    private final String fastApiUrl = "http://10.30.0.20:8004/chat";
 
     // Accept ChatRequest directly
     public String sendMessage(ChatRequest chatRequest) {

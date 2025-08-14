@@ -45,9 +45,11 @@ public interface FraudDetectionRepository extends JpaRepository<GoldLayer1, Long
     @Query(value = """
     SELECT 
         g.dbtr_nm AS customerName,
+        g.cdtr_nm AS creditorName,
+        g.payment_system As network,
         g.amount AS amount,
         f.msgid AS messageId,
-        f.anomaly_score AS riskScoreValue,
+        f.risk_score AS riskScoreValue,
         f.fraud_type AS typeAndStatus,
         f.detection_timestamp AS date
     FROM goldlayer1 g
