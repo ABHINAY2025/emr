@@ -17,8 +17,14 @@ public class QueryResponse {
 
     private String interpretation;
 
+    // Keep old one for compatibility
     public static QueryResponse vectorResponse(String interpretation) {
         return new QueryResponse("Vector", null, interpretation);
+    }
+
+    // New one that accepts interpretation + full_transactions
+    public static QueryResponse vectorResponse(String interpretation, Object fullTransactions) {
+        return new QueryResponse("Vector", fullTransactions, interpretation);
     }
 
     public static QueryResponse dbResponse(String dbType, Object result, String interpretation) {

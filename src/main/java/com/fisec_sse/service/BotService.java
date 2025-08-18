@@ -1,11 +1,14 @@
 package com.fisec_sse.service;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fisec_sse.dto.QueryRequest;
 import com.fisec_sse.dto.QueryResponse;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.http.*;
@@ -46,13 +49,29 @@ try {
     if ("Vector".equalsIgnoreCase(dbType)) {
         JsonNode resultNode = root.path("result");
 
-        if (!resultNode.hasNonNull("interpretation") || 
-            "Interpretation not available".equalsIgnoreCase(resultNode.get("interpretation").asText())) {
+        if (!resultNode.hasNonNull("interpretation") ||
+                "Interpretation not available".equalsIgnoreCase(resultNode.get("interpretation").asText())) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Interpretation not available");
         }
 
         String interpretation = resultNode.get("interpretation").asText();
-        return QueryResponse.vectorResponse(interpretation);
+
+        // ✅ Extract full_transactions array
+        List<Object> fullTransactions = new ArrayList<>();
+        if (resultNode.has("full_transactions") && resultNode.get("full_transactions").isArray()) {
+            fullTransactions = objectMapper.convertValue(
+                    resultNode.get("full_transactions"),
+                    new TypeReference<List<Object>>() {}
+            );
+        }
+
+        // ✅ Return interpretation + full_transactions
+        Map<String, Object> vectorResponse = new HashMap<>();
+        vectorResponse.put("type", "Vector");
+        vectorResponse.put("interpretation", interpretation);
+        vectorResponse.put("full_transactions", fullTransactions);
+
+        return QueryResponse.vectorResponse(interpretation, fullTransactions);
     }
 
     // ✅ Generic-specific response
