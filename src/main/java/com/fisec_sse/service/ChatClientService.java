@@ -1,8 +1,7 @@
 package com.fisec_sse.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fisec_sse.MultipartInputStreamFileResource;
+import com.fisec_sse.config.MultipartInputStreamFileResource;
 import com.fisec_sse.dto.ChatRequest;
 import com.fisec_sse.dto.ChatResponse;
 import com.fisec_sse.dto.UploadFileResponse;
@@ -29,6 +28,10 @@ public class ChatClientService {
 
         private final String fastApiChatUrl = "http://10.30.0.20:8004/chat";          // 🔹 Chat endpoint
         private final String fastApiUploadUrl = "http://10.30.0.20:8004/upload-file";
+
+//
+//    private final String fastApiChatUrl = "http://192.168.1.34:8004/chat";          // 🔹 Chat endpoint
+//    private final String fastApiUploadUrl = "http://192.168.1.34:8004/upload-file";
 
         /**
          * 🔹 1. Upload file to FastAPI and store contextId

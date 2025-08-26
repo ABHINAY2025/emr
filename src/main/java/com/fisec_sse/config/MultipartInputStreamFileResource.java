@@ -1,4 +1,4 @@
-package com.fisec_sse;
+package com.fisec_sse.config;
 
 import org.springframework.core.io.InputStreamResource;
 
