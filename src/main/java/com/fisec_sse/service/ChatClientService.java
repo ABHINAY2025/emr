@@ -2,56 +2,104 @@ package com.fisec_sse.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fisec_sse.MultipartInputStreamFileResource;
 import com.fisec_sse.dto.ChatRequest;
 import com.fisec_sse.dto.ChatResponse;
-
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import com.fisec_sse.dto.UploadFileResponse;
+import org.springframework.http.*;
 import org.springframework.stereotype.Service;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
 
 @Service
 public class ChatClientService {
 
-    private final RestTemplate restTemplate = new RestTemplate();
-//     private final String fastApiUrl = "http://192.168.1.9:8004/chat"; //3
-    private final String fastApiUrl = "http://10.30.0.20:8004/chat";
+        private final RestTemplate restTemplate = new RestTemplate();
+        private final ObjectMapper mapper = new ObjectMapper();
 
-    // Accept ChatRequest directly
-    public String sendMessage(ChatRequest chatRequest) {
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
+        // 🔹 Persist context_id for session
+        private String contextId;
 
-        HttpEntity<ChatRequest> entity = new HttpEntity<>(chatRequest, headers);
+        private final String fastApiChatUrl = "http://10.30.0.20:8004/chat";          // 🔹 Chat endpoint
+        private final String fastApiUploadUrl = "http://10.30.0.20:8004/upload-file";
 
-        ResponseEntity<ChatResponse> response = restTemplate.postForEntity(
-                fastApiUrl, entity, ChatResponse.class
-        );
+        /**
+         * 🔹 1. Upload file to FastAPI and store contextId
+         */
+        public UploadFileResponse processFile(MultipartFile file) {
+            try {
+                HttpHeaders headers = new HttpHeaders();
+                headers.setContentType(MediaType.MULTIPART_FORM_DATA);
 
-        ChatResponse chatResponse = response.getBody();
+                MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+                body.add("file", new MultipartInputStreamFileResource(file.getInputStream(), file.getOriginalFilename()));
 
-        if (chatResponse == null || chatResponse.getResponse() == null) {
-            return "No response";
-        }
+                HttpEntity<MultiValueMap<String, Object>> requestEntity = new HttpEntity<>(body, headers);
 
-        Object rawResponse = chatResponse.getResponse();
+                // 🔹 Expect UploadFileResponse here, not ChatResponse
+                ResponseEntity<UploadFileResponse> response =
+                        restTemplate.exchange(fastApiUploadUrl, HttpMethod.POST, requestEntity, UploadFileResponse.class);
 
-        try {
-            if (rawResponse instanceof String) {
-//                System.out.println("Got string: " + rawResponse);
-                return (String) rawResponse;
-            } else {
-                ObjectMapper mapper = new ObjectMapper();
-                String json = mapper.writeValueAsString(rawResponse);
-//                System.out.println("Got JSON: " + json);
-                return json;
+                UploadFileResponse uploadFileResponse = response.getBody();
+
+                // 🔹 Save contextId from UploadFileResponse
+                if (uploadFileResponse != null && uploadFileResponse.getContextId() != null) {
+                    this.contextId = uploadFileResponse.getContextId();
+                }
+
+                return uploadFileResponse;
+            } catch (IOException e) {
+                throw new RuntimeException("Failed to upload file", e);
             }
-        } catch (JsonProcessingException e) {
-            e.printStackTrace();
-            return "Error serializing response";
         }
-    }
+
+
+
+     /**
+         * 🔹 2. Send prompt (always attaches contextId)
+         */
+     public ChatResponse sendMessage(ChatRequest chatRequest) {
+         try {
+             HttpHeaders headers = new HttpHeaders();
+             headers.setContentType(MediaType.APPLICATION_JSON);
+
+             Map<String, Object> requestBody = new HashMap<>();
+             requestBody.put("prompt", chatRequest.getPrompt());  // 🔥 use "prompt"
+
+             if (this.contextId != null && !this.contextId.isEmpty()) {
+                 requestBody.put("context_id", this.contextId);
+             }
+
+             HttpEntity<String> requestEntity = new HttpEntity<>(
+                     mapper.writeValueAsString(requestBody),
+                     headers
+             );
+
+             ResponseEntity<ChatResponse> response = restTemplate.exchange(
+                     fastApiChatUrl,
+                     HttpMethod.POST,
+                     requestEntity,
+                     ChatResponse.class
+             );
+
+             return response.getBody() != null ? response.getBody() : new ChatResponse();
+
+         } catch (HttpClientErrorException e) {
+             throw new RuntimeException("API Error: " + e.getResponseBodyAsString(), e);
+         } catch (Exception e) {
+             throw new RuntimeException("Failed to process prompt: " + e.getMessage(), e);
+         }
+     }
+
+
+
 
 }
+

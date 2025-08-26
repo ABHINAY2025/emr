@@ -1,17 +1,17 @@
 package com.fisec_sse.controller;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.ObjectCodec;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fisec_sse.dto.ChatRequest;
-import com.fisec_sse.dto.QueryRequest;
-import com.fisec_sse.dto.QueryResponse;
+import com.fisec_sse.dto.*;
 import com.fisec_sse.service.ChatClientService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import com.fisec_sse.service.BotService;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -29,29 +29,31 @@ public class BotsController {
     @Autowired
     private BotService botService;
 
-@RequestMapping("/chat")
-public ResponseEntity<Map<String, Object>> chat(@RequestBody ChatRequest chatRequest) {
-    // Set prompt from message
-    chatRequest.setPrompt(chatRequest.getMessage());
+    private final ObjectMapper mapper = new ObjectMapper();
 
-    // Pass ChatRequest directly
-    String reply = chatClientService.sendMessage(chatRequest);
-
-    ObjectMapper mapper = new ObjectMapper();
-    Map<String, Object> response = new HashMap<>();
-    try {
-        List<?> parsedList = mapper.readValue(reply, List.class);
-        response.put("data", parsedList);
-    } catch (JsonProcessingException e) {
-        response.put("data", Collections.singletonList(reply));
+    @PostMapping("/upload-file")
+    public ResponseEntity<UploadFileResponse> uploadFile(@RequestParam("file") MultipartFile file) {
+        // 🔹 Call your service to process file and extract rules
+        UploadFileResponse response = chatClientService.processFile(file);
+        return ResponseEntity.ok(response);
     }
 
-    return ResponseEntity.ok(response);
-}
+    @PostMapping("/chat")
+    public ResponseEntity<Map<String, Object>> chat(@RequestBody ChatRequest chatRequest) {
+        // Call service layer
+        ChatResponse chatResponse = chatClientService.sendMessage(chatRequest);
+
+        // Build response map
+        Map<String, Object> response = new HashMap<>();
+        response.put("data", chatResponse);
+
+        return ResponseEntity.ok(response);
+    }
 
 
 
-@PostMapping("/send-query")
+
+    @PostMapping("/send-query")
 public ResponseEntity<QueryResponse> sendQuery(@RequestBody QueryRequest queryRequest) {
     QueryResponse response = botService.sendQuery(queryRequest); // returns QueryResponse
 

@@ -1,21 +1,25 @@
 package com.fisec_sse.dto;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/**
+ * DTO for handling chat requests after uploading a file.
+ * First, call /upload-file (returns message + context_id).
+ * Then, use this DTO to interact with /chat using context_id + message.
+ */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class ChatRequest {
-    private String session_id;
-    private String message;
+
+    @JsonProperty("prompt")   // when sending to external API
+    @JsonAlias("message")     // when receiving from frontend
     private String prompt;
 
-    // Optional: helper method to set prompt automatically from message
-    public void preparePrompt() {
-        this.prompt = this.message;
-    }
-
-
+    @JsonProperty("context_id")
+    private String contextId;
 }
