@@ -11,4 +11,5 @@ public class FisecSseApplication {
 		java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("US"));
 		SpringApplication.run(FisecSseApplication.class, args);
 	}
+
 }

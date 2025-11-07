@@ -7,9 +7,7 @@ import com.fisec_sse.repository.AiPredictionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
+import java.time.*;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -21,18 +19,26 @@ public class AiPredictionService {
     private final AiPredictionRepository repository;
 
     public AiPredictionWrapperResponse getPredictions() {
-        // ✅ Fetch records sorted by createdAt (newest first)
-//        List<AiPrediction> predictions = repository.findAll()
-//                .stream()
-//                .sorted((a, b) -> b.getCreatedAt().compareTo(a.getCreatedAt()))
-//                .toList();
+         //✅ Fetch records sorted by createdAt (newest first)
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime last24Hours = now.minusHours(24);
 
-        LocalDate today = LocalDate.now();
-        LocalDateTime startOfDay = today.atStartOfDay();
-        LocalDateTime endOfDay = today.atTime(LocalTime.MAX);
+        List<AiPrediction> predictions = repository.findAll().stream()
+                .filter(p -> p.getCreatedAt() != null &&
+                        p.getCreatedAt().isAfter(last24Hours) &&
+                        p.getCreatedAt().isBefore(now))
+                .sorted((a, b) -> b.getCreatedAt().compareTo(a.getCreatedAt()))
+                .toList();
 
-        List<AiPrediction> predictions = repository
-                .findByCreatedAtBetweenOrderByCreatedAtDesc(startOfDay, endOfDay);
+
+
+//        LocalDate today = LocalDate.now(); // uses server timezone (IST)
+//        LocalDateTime startOfDay = today.atStartOfDay();
+//        LocalDateTime endOfDay = today.atTime(LocalTime.MAX);
+//
+//        List<AiPrediction> predictions =
+//                repository.findByCreatedAtBetweenOrderByCreatedAtDesc(startOfDay, endOfDay);
+
 
 
         List<AiPredictionResponseDto> dtoList = new ArrayList<>();
@@ -137,12 +143,7 @@ public class AiPredictionService {
         return "high";
     }
 
-//    private String determineMarketTrend(double growth) {
-//        return growth > 6 ? "volatile-positive" :
-//                growth >= 4 ? "upward" :
-//                        growth >= 2 ? "stable" :
-//                                "downward";
-//    }
+
 
 }
  

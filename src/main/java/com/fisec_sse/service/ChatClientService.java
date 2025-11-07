@@ -1,5 +1,6 @@
 package com.fisec_sse.service;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fisec_sse.config.MultipartInputStreamFileResource;
 import com.fisec_sse.dto.ChatRequest;
@@ -26,8 +27,8 @@ public class ChatClientService {
         // 🔹 Persist context_id for session
         private String contextId;
 
-        private final String fastApiChatUrl = "http://10.30.0.20:8004/chat";          // 🔹 Chat endpoint
-        private final String fastApiUploadUrl = "http://10.30.0.20:8004/upload-file";
+        private final String fastApiChatUrl = "http://192.168.1.5:8004/chat";          // 🔹 Chat endpoint
+        private final String fastApiUploadUrl = "http://192.168.1.5:8004/upload-file";
 
 //
 //    private final String fastApiChatUrl = "http://192.168.1.34:8004/chat";          // 🔹 Chat endpoint
@@ -74,7 +75,7 @@ public class ChatClientService {
              headers.setContentType(MediaType.APPLICATION_JSON);
 
              Map<String, Object> requestBody = new HashMap<>();
-             requestBody.put("prompt", chatRequest.getPrompt());  // 🔥 use "prompt"
+             requestBody.put("prompt", chatRequest.getPrompt());
 
              if (this.contextId != null && !this.contextId.isEmpty()) {
                  requestBody.put("context_id", this.contextId);
@@ -85,14 +86,42 @@ public class ChatClientService {
                      headers
              );
 
-             ResponseEntity<ChatResponse> response = restTemplate.exchange(
+             ResponseEntity<JsonNode> response = restTemplate.exchange(
                      fastApiChatUrl,
                      HttpMethod.POST,
                      requestEntity,
-                     ChatResponse.class
+                     JsonNode.class
              );
 
-             return response.getBody() != null ? response.getBody() : new ChatResponse();
+             System.out.println("Raw response: " + response.getBody()); // 🧩 Debug output
+
+             JsonNode responseBody = response.getBody();
+             ChatResponse chatResponse = new ChatResponse();
+
+             if (responseBody == null) {
+                 chatResponse.setResponse("Empty response from server.");
+                 return chatResponse;
+             }
+
+             JsonNode dataNode;
+             if (responseBody.has("data")) {
+                 dataNode = responseBody.get("data");
+             } else {
+                 dataNode = responseBody; // fallback for flat structure
+             }
+
+             if (dataNode.hasNonNull("context_id")) {
+                 this.contextId = dataNode.get("context_id").asText();
+             }
+
+             String reply = dataNode.hasNonNull("response")
+                     ? dataNode.get("response").asText()
+                     : "No response received from server.";
+
+             chatResponse.setResponse(reply);
+             chatResponse.setContextId(this.contextId);
+
+             return chatResponse;
 
          } catch (HttpClientErrorException e) {
              throw new RuntimeException("API Error: " + e.getResponseBodyAsString(), e);
@@ -100,6 +129,8 @@ public class ChatClientService {
              throw new RuntimeException("Failed to process prompt: " + e.getMessage(), e);
          }
      }
+
+
 
 
 

@@ -35,64 +35,29 @@ public class FinancialForecastService {
     }
 
 public Map<String, Object> summarize() {
+    ZoneId laZone = ZoneId.of("America/Los_Angeles");
+    ZonedDateTime nowLA = ZonedDateTime.now(laZone);
 
-// LocalDate today = LocalDate.now();
-// LocalDateTime startOfDay = today.atStartOfDay();               // 2025-08-04T00:00:00
-// LocalDateTime endOfDay = today.atTime(LocalTime.MAX);          // 2025-08-04T23:59:59.999999999
+// ✅ START of LA day
+    ZonedDateTime startLA = nowLA.toLocalDate().atStartOfDay(laZone);
 
-// List<GoldLayer1> filteredData = goldLayer1Repo.findByCredtmBetween(startOfDay, endOfDay);
+// ✅ START of NEXT day in LA
+    ZonedDateTime endLA = nowLA.toLocalDate().plusDays(1).atStartOfDay(laZone);
 
+// ✅ Convert to server timezone (most likely IST)
+    LocalDateTime startTimeLocal = startLA
+            .withZoneSameInstant(ZoneId.systemDefault())
+            .toLocalDateTime();
 
+    LocalDateTime endTimeLocal = endLA
+            .withZoneSameInstant(ZoneId.systemDefault())
+            .toLocalDateTime();
 
-ZoneId laZone = ZoneId.of("America/Los_Angeles");
-
-// Current time in LA time zone
-ZonedDateTime nowLA = ZonedDateTime.now(laZone);
-
-// 24 hours ago in LA time zone
-ZonedDateTime twentyFourHoursAgoLA = nowLA.minusHours(24);
-
-// System.out.println("Current Time in LA: " + nowLA);
-// System.out.println("24 Hours Ago in LA: " + twentyFourHoursAgoLA);
-
-// Convert to LocalDateTime in server's zone (if DB stores without zone info)
-LocalDateTime startTimeLocal = twentyFourHoursAgoLA
-        .withZoneSameInstant(ZoneId.systemDefault())
-        .toLocalDateTime();
-
-LocalDateTime endTimeLocal = nowLA
-        .withZoneSameInstant(ZoneId.systemDefault())
-        .toLocalDateTime();
-
-        // System.out.println("Start Time: " + startTimeLocal);
-        // System.out.println("End Time: " + endTimeLocal);
-
-// Query last 24 hours based on LA time zone
-List<GoldLayer1> filteredData = goldLayer1Repo.findByCredtmBetween(startTimeLocal, endTimeLocal);
+// ✅ Query ALL today’s LA transactions
+    List<GoldLayer1> filteredData =
+            goldLayer1Repo.findByCredtmBetween(startTimeLocal, endTimeLocal);
 
 
-
-
-// // Current time
-// LocalDateTime now = LocalDateTime.now();
-
-// // 30 seconds before now
-// LocalDateTime thirtySecondsAgo = now.minusSeconds(60);
-
-// // Query data between (now - 30 sec) and now
-// List<GoldLayer1> filteredData = goldLayer1Repo.findByCredtmBetween(thirtySecondsAgo, now);
-
-
-        // // Optional filter flag
-        // boolean filterByToday = true;
-
-        // // Filter data by today's date if flag is true
-        // Stream<GoldLayer1> filteredStream = allData.stream();
-        // if (filterByToday) {
-        //     filteredStream = filteredStream.filter(txn ->
-        //             txn.getCredtm() != null && txn.getCredtm().toLocalDate().isEqual(LocalDate.now()));
-        // }
-        // List<GoldLayer1> filteredData = filteredStream.collect(Collectors.toList());
 
         overviewResponseDto response = new overviewResponseDto();
         response.setTimestamp(OffsetDateTime.now().toString());
@@ -256,10 +221,7 @@ private overviewResponseDto.CashOutflows buildOutflowDto(List<GoldLayer1> outflo
 
 // Filter allData by today's date if filterByToday is true
     Stream<GoldLayer1> dataStream = allData.stream();
-//    if (filterByToday) {
-//        dataStream = dataStream.filter(txn -> txn.getCredtm() != null &&
-//                txn.getCredtm().toLocalDate().isEqual(LocalDate.now()));
-//    }
+
     List<GoldLayer1> filteredData = dataStream.collect(Collectors.toList());
 
 // Calculate outflow by hour from filtered outflows only
@@ -419,36 +381,25 @@ outflowByHour.putAll(
     }
 
 public List<overviewResponseDto> overviewResponse() {
-    // LocalDate today = LocalDate.now();
-    // LocalDateTime startOfDay = today.atStartOfDay();               // 2025-08-04T00:00:00
-    // LocalDateTime endOfDay = today.atTime(LocalTime.MAX);          // 2025-08-04T23:59:59.999999999
 
-    // List<GoldLayer1> allData = goldLayer1Repo.findByCredtmBetween(startOfDay, endOfDay);
-    
-ZoneId laZone = ZoneId.of("America/Los_Angeles");
+    ZoneId laZone = ZoneId.of("America/Los_Angeles");
+    ZonedDateTime nowLA = ZonedDateTime.now(laZone);
 
-// Current time in LA time zone
-ZonedDateTime nowLA = ZonedDateTime.now(laZone);
+// ✅ START of LA day
+    ZonedDateTime startLA = nowLA.toLocalDate().atStartOfDay(laZone);
 
-// 24 hours ago in LA time zone
-ZonedDateTime twentyFourHoursAgoLA = nowLA.minusHours(24);
+// ✅ START of NEXT day in LA
+    ZonedDateTime endLA = nowLA.toLocalDate().plusDays(1).atStartOfDay(laZone);
 
-// System.out.println("Current Time in LA: " + nowLA);
-// System.out.println("24 Hours Ago in LA: " + twentyFourHoursAgoLA);
+// ✅ Convert to server timezone (most likely IST)
+    LocalDateTime startTimeLocal = startLA
+            .withZoneSameInstant(ZoneId.systemDefault())
+            .toLocalDateTime();
 
-// Convert to LocalDateTime in server's zone (if DB stores without zone info)
-LocalDateTime startTimeLocal = twentyFourHoursAgoLA
-        .withZoneSameInstant(ZoneId.systemDefault())
-        .toLocalDateTime();
+    LocalDateTime endTimeLocal = endLA
+            .withZoneSameInstant(ZoneId.systemDefault())
+            .toLocalDateTime();
 
-LocalDateTime endTimeLocal = nowLA
-        .withZoneSameInstant(ZoneId.systemDefault())
-        .toLocalDateTime();
-
-        // System.out.println("Start Time: " + startTimeLocal);
-        // System.out.println("End Time: " + endTimeLocal);
-
-// Query last 24 hours based on LA time zone
 List<GoldLayer1> allData = goldLayer1Repo.findByCredtmBetween(startTimeLocal, endTimeLocal);
 
     overviewResponseDto response = new overviewResponseDto();

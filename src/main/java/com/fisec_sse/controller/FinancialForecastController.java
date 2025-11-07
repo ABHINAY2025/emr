@@ -58,7 +58,6 @@ public class FinancialForecastController {
     }
 
 
-
     @GetMapping(value = "/flow_chart/sse", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter streamEvents() {
         SseEmitter emitter = new SseEmitter(5 * 60 * 1000L); // 5 minutes timeout

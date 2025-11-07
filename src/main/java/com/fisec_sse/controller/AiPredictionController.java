@@ -14,7 +14,7 @@ public class AiPredictionController {
     private final AiPredictionService service;
 
     @GetMapping
-    public ResponseEntity<AiPredictionWrapperResponse> getAllPredictions() {
+    public ResponseEntity<AiPredictionWrapperResponse> getAllPredictions(){
         return ResponseEntity.ok(service.getPredictions());
     }
 }

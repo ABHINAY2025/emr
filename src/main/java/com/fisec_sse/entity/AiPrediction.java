@@ -11,7 +11,7 @@ import java.util.Map;
 
 @Entity
 @Data
-@Table(name = "ai_predictions")
+@Table(name = "ai_predictions1")
 public class AiPrediction {
 
     @Id
