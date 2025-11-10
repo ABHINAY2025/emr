@@ -56,7 +56,7 @@ public class KafkaConsumerService {
             if (!goldLayers.isEmpty()) {
                 // ✅ Bulk insert into DB
                 goldLayer1Repo.saveAll(goldLayers);
-                System.out.printf("✅ Inserted %d records into DB.%n", goldLayers.size());
+//                System.out.printf("✅ Inserted %d records into DB.%n", goldLayers.size());
                 Map<String, Object> apiResponseDto = financialForecastService.summarizeAllFromDb();
 
                 // ✅ Summarize data
@@ -77,28 +77,28 @@ public class KafkaConsumerService {
                     );
 
                     if (response.getStatusCode().is2xxSuccessful()) {
-                        System.out.println("✅ Summary sent successfully. Response: " + response.getBody());
+//                        System.out.println("✅ Summary sent successfully. Response: " + response.getBody());
                     } else {
-                        System.err.println("⚠️ Failed to send summary. HTTP Status: " + response.getStatusCode());
+//                        System.err.println("⚠️ Failed to send summary. HTTP Status: " + response.getStatusCode());
                     }
                 } catch (RestClientException restEx) {
-                    System.err.println("❌ REST call to overview service failed:");
+//                    System.err.println("❌ REST call to overview service failed:");
                     restEx.printStackTrace();
                     // Optionally: add retry logic or store for later retry
                 }
 
                 long duration = System.currentTimeMillis() - start;
-                System.out.printf("✅ Processed and saved %d records in %d ms at %s%n",
+//                System.out.printf("✅ Processed and saved %d records in %d ms at %s%n",
                         goldLayers.size(), duration, LocalDateTime.now());
             } else {
-                System.out.println("⚠️ Received an empty batch.");
+//                System.out.println("⚠️ Received an empty batch.");
             }
 
         } catch (JsonProcessingException jsonEx) {
-            System.err.println("❌ Failed to deserialize JSON message:");
+//            System.err.println("❌ Failed to deserialize JSON message:");
             jsonEx.printStackTrace();
         } catch (Exception e) {
-            System.err.println("❌ Unexpected error during batch processing:");
+//            System.err.println("❌ Unexpected error during batch processing:");
             e.printStackTrace();
         }
     }

@@ -65,7 +65,7 @@ public class FraudDetectionService {
 
         for (TypeCountProjection count : fraudCounts) {
             if ("unusual_amount".equalsIgnoreCase(count.getTypeName())) {
-                System.out.print(count.getTypeName());
+//                System.out.print(count.getTypeName());
                 fraudCount = Math.toIntExact(count.getCount());
             } else if ("fraud_purpose".equalsIgnoreCase(count.getTypeName())) {
                 suspiciousCount = Math.toIntExact(count.getCount());

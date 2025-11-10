@@ -93,7 +93,7 @@ public class ChatClientService {
                      JsonNode.class
              );
 
-             System.out.println("Raw response: " + response.getBody()); // 🧩 Debug output
+//             System.out.println("Raw response: " + response.getBody()); // 🧩 Debug output
 
              JsonNode responseBody = response.getBody();
              ChatResponse chatResponse = new ChatResponse();

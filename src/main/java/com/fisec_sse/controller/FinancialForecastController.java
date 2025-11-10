@@ -64,7 +64,7 @@ public class FinancialForecastController {
         AtomicBoolean isCompleted = new AtomicBoolean(false);
 
         emitters.add(emitter);
-        System.out.println("SSE connection started for /flow_chart/sse");
+//        System.out.println("SSE connection started for /flow_chart/sse");
 
         ScheduledFuture<?> task = scheduler.scheduleAtFixedRate(() -> {
             if (isCompleted.get()) return;
@@ -110,17 +110,17 @@ public class FinancialForecastController {
                 task.cancel(true);
                 emitter.complete();
                 emitters.remove(emitter);
-                System.out.println("Emitter cleaned up");
+//                System.out.println("Emitter cleaned up");
             }
         };
 
         emitter.onCompletion(() -> {
-            System.out.println("SSE completed by client.");
+//            System.out.println("SSE completed by client.");
             cleanup.run();
         });
 
         emitter.onTimeout(() -> {
-            System.out.println("SSE timed out.");
+//            System.out.println("SSE timed out.");
             cleanup.run();
         });
 

@@ -124,7 +124,7 @@ private Map<String, List<GoldLayer1>> groupByCashFlow(List<GoldLayer1> data) {
 
     private double calculateTotal(List<GoldLayer1> txns) {
         if (txns == null || txns.isEmpty()) {
-            System.out.println("Empty or null transactions list");
+//            System.out.println("Empty or null transactions list");
             return 0.0;
         }
         return txns.stream()

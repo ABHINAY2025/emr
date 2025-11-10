@@ -61,7 +61,7 @@ public ResponseEntity<QueryResponse> sendQuery(@RequestBody QueryRequest queryRe
 if (response.getInterpretation() == null ||
         "Interpretation not available".equalsIgnoreCase(response.getInterpretation()) ||
         "Error occurred while processing your query.".equalsIgnoreCase(response.getInterpretation())) {
-        System.out.println("response.getInterpretation() = " + response.getInterpretation());
+//        System.out.println("response.getInterpretation() = " + response.getInterpretation());
         return ResponseEntity
                 .status(HttpStatus.SERVICE_UNAVAILABLE)
                 .body(response);
