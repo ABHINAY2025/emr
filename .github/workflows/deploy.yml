@@ -2,7 +2,7 @@ name: Auto Deploy Microservices
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "overview_api" ]
 
 jobs:
   deploy:
