@@ -88,7 +88,7 @@ public class KafkaConsumerService {
                 }
 
                 long duration = System.currentTimeMillis() - start;
-//                System.out.printf("✅ Processed and saved %d records in %d ms at %s%n",
+                System.out.printf("✅ Processed and saved %d records in %d ms at %s%n",
                         goldLayers.size(), duration, LocalDateTime.now());
             } else {
 //                System.out.println("⚠️ Received an empty batch.");
