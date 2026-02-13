@@ -27,8 +27,8 @@ public class ChatClientService {
         // 🔹 Persist context_id for session
         private String contextId;
 
-        private final String fastApiChatUrl = "http://192.168.1.5:8004/chat";          // 🔹 Chat endpoint
-        private final String fastApiUploadUrl = "http://192.168.1.5:8004/upload-file";
+        private final String fastApiChatUrl = "http://10.20.0.66:8004/chat";          // 🔹 Chat endpoint
+        private final String fastApiUploadUrl = "http://10.20.0.66:8004/upload-file";
 
 //
 //    private final String fastApiChatUrl = "http://192.168.1.34:8004/chat";          // 🔹 Chat endpoint
@@ -114,7 +114,7 @@ public class ChatClientService {
                  this.contextId = dataNode.get("context_id").asText();
              }
 
-             String reply = dataNode.hasNonNull("response")
+             Stringhjkl  reply = dataNode.hasNonNull("response")
                      ? dataNode.get("response").asText()
                      : "No response received from server.";
 
