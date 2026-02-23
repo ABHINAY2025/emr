@@ -1,6 +1,7 @@
 package com.fisec_sse.repository;
 
 import com.fisec_sse.entity.GoldLayer1;
+import com.fisec_sse.entity.TransactionStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
@@ -105,6 +106,16 @@ public interface GoldLayer1Repo extends JpaRepository<GoldLayer1, Long> {
     LIMIT 10
     """, nativeQuery = true)
         List<Map<String, Object>> fetchTransactionView();
+
+        boolean existsByMsgId(String msgId);
+
+        List<GoldLayer1> findByStatus(TransactionStatus status);
+
+
+        boolean existsByMsgIdAndIdNot(String msgId, Long id);
+
+        List<GoldLayer1> findByStatusIsNullOrStatus(TransactionStatus status);
+
 
 }
 

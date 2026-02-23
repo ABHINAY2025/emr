@@ -114,7 +114,7 @@ public class ChatClientService {
                  this.contextId = dataNode.get("context_id").asText();
              }
 
-             Stringhjkl  reply = dataNode.hasNonNull("response")
+             String reply = dataNode.hasNonNull("response")
                      ? dataNode.get("response").asText()
                      : "No response received from server.";
 

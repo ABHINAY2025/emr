@@ -2,6 +2,7 @@ package com.fisec_sse.entity;
 
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
+import com.fisec_sse.entity.TransactionStatus;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -9,12 +10,13 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "goldlayer1", schema = "public")
+@Table(name = "unified_transactions", schema = "public")
 @Data
 public class GoldLayer1 {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id", nullable = false, updatable = false)
     private Long id;
 
     @Column(name = "msgid")
@@ -75,7 +77,7 @@ public class GoldLayer1 {
     private String dbtrAgtClrSysIdCode;
 
     @Column(name = "dbtragt_mbid")
-    private Long dbtrAgtMBID;
+    private String dbtrAgtMBID;
 
     @Column(name = "dbtracct_id")
     private String dbtrAcctId;
@@ -96,7 +98,7 @@ public class GoldLayer1 {
     private String cdtrAgtClrSysIdCode;
 
     @Column(name = "cdtragt_mbid")
-    private Long cdtrAgtMBID;
+    private String cdtrAgtMBID;
 
     @Column(name = "cdtracct_id")
     private String cdtrAcctId;
@@ -107,8 +109,13 @@ public class GoldLayer1 {
     @Column(name = "cashoutflows")
     private String cashOutflows;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "status")
-    private String status;
+    private TransactionStatus status;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "error_reason", nullable = false)
+    private ValidationErrorCode errorReason = ValidationErrorCode.VALID;
 
 
 }
