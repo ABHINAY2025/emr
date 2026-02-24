@@ -22,27 +22,16 @@ public class PaymentValidationService {
     private BicDirectoryRepository bicDirectoryRepository;
 
     // ============================================================
-    // MAIN VALIDATION ENTRY (NO DB FETCH HERE)
+    // MAIN VALIDATION ENTRY
     // ============================================================
     public void validateCreditTransfer(GoldLayer1 transfer) {
 
         try {
 
-            validateMsgId(transfer);
+            // Run all validation rules
+            runValidations(transfer);
 
-            String debtorBic = validateBic(
-                    transfer.getDbtrAgtBICFI(),
-                    "DEBTOR"
-            );
-
-            String creditorBic = validateBic(
-                    transfer.getCdtrAgtBICFI(),
-                    "CREDITOR"
-            );
-
-            transfer.setDbtrAgtBICFI(debtorBic);
-            transfer.setCdtrAgtBICFI(creditorBic);
-
+            // If no exception → VALID
             transfer.setStatus(TransactionStatus.VALIDATED);
             transfer.setErrorReason(ValidationErrorCode.VALID);
 
@@ -51,12 +40,37 @@ public class PaymentValidationService {
             transfer.setStatus(TransactionStatus.REJECTED);
             transfer.setErrorReason(ex.getErrorCode());
 
-            // ❗ DO NOT rethrow here if scheduler is calling
+        } catch (Exception ex) {
+
+            // Safety catch — prevents null status
+            transfer.setStatus(TransactionStatus.REJECTED);
+            transfer.setErrorReason(ValidationErrorCode.UNKNOWN_ERROR);
         }
     }
 
     // ============================================================
-    // MESSAGE ID
+    // RUN ALL BUSINESS RULES
+    // ============================================================
+    private void runValidations(GoldLayer1 transfer) {
+
+        validateMsgId(transfer);
+
+        String debtorBic = validateBic(
+                transfer.getDbtrAgtBICFI(),
+                "DEBTOR"
+        );
+
+        String creditorBic = validateBic(
+                transfer.getCdtrAgtBICFI(),
+                "CREDITOR"
+        );
+
+        transfer.setDbtrAgtBICFI(debtorBic);
+        transfer.setCdtrAgtBICFI(creditorBic);
+    }
+
+    // ============================================================
+    // MESSAGE ID VALIDATION
     // ============================================================
     private void validateMsgId(GoldLayer1 transfer) {
 
@@ -77,25 +91,11 @@ public class PaymentValidationService {
             );
         }
 
-        // Duplicate check
-        if (transfer.getId() != null) {
-
-            if (goldLayer1Repo.existsByMsgIdAndIdNot(
-                    msgId,
-                    transfer.getId()
-            )) {
-                throw new ValidationException(
-                        ValidationErrorCode.DUPLICATE_MSG_ID
-                );
-            }
-
-        } else {
-
-            if (goldLayer1Repo.existsByMsgId(msgId)) {
-                throw new ValidationException(
-                        ValidationErrorCode.DUPLICATE_MSG_ID
-                );
-            }
+        // Duplicate check (NEW record only)
+        if (goldLayer1Repo.existsByMsgId(msgId)) {
+            throw new ValidationException(
+                    ValidationErrorCode.DUPLICATE_MSG_ID
+            );
         }
     }
 

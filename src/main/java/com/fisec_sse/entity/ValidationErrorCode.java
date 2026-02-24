@@ -8,6 +8,7 @@ public enum ValidationErrorCode {
 
     AMOUNT_INVALID,
     CURRENCY_MISSING,
+    UNKNOWN_ERROR,
 
     BIC_MISSING,
     BIC_NOT_SUPPORTED,

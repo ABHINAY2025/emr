@@ -58,10 +58,10 @@ public class FinancialForecastController {
 //        kafkaConsumerService.revalidateExistingRecords();
 //        return ResponseEntity.ok("Revalidation triggered successfully");
 //    }
-
-    // -------------------------------------------------
-    // 🔹 SSE STREAM
-    // -------------------------------------------------
+//
+//     -------------------------------------------------
+//     🔹 SSE STREAM
+//     -------------------------------------------------
 
     @GetMapping(value = "/flow_chart/sse", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter streamEvents() {
