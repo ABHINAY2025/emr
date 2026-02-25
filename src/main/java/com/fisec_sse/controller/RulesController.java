@@ -26,7 +26,7 @@ public class RulesController {
     // CUSTOMER LEVEL RULE
     // ============================================================
 
-    @PostMapping("/stpConfigurations")
+    @PostMapping("/customerRules")
     public ResponseEntity<?> createCustomerRule(@RequestBody CustomerRuleRequest request) {
 
         try {
