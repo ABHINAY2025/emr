@@ -4,6 +4,8 @@ import com.fisec_sse.entity.GoldLayer1;
 import com.fisec_sse.entity.TransactionStatus;
 import com.fisec_sse.entity.ValidationErrorCode;
 import com.fisec_sse.exception.ValidationException;
+import org.springframework.kafka.core.KafkaTemplate;
+import com.fisec_sse.service.RejectedSseService;
 import com.fisec_sse.repository.BicDirectoryRepository;
 import com.fisec_sse.repository.GoldLayer1Repo;
 
@@ -19,38 +21,18 @@ public class PaymentValidationService {
     private GoldLayer1Repo goldLayer1Repo;
 
     @Autowired
+    private KafkaTemplate<String, GoldLayer1> kafkaTemplate;
+
+    @Autowired
     private BicDirectoryRepository bicDirectoryRepository;
 
-    // ============================================================
-    // MAIN VALIDATION ENTRY
-    // ============================================================
-    public void validateCreditTransfer(GoldLayer1 transfer) {
+    @Autowired
+    private RejectedSseService rejectedSseService; // ✅ ADD THIS
 
-        try {
-
-            // Run all validation rules
-            runValidations(transfer);
-
-            // If no exception → VALID
-            transfer.setStatus(TransactionStatus.VALIDATED);
-            transfer.setErrorReason(ValidationErrorCode.VALID);
-
-        } catch (ValidationException ex) {
-
-            transfer.setStatus(TransactionStatus.REJECTED);
-            transfer.setErrorReason(ex.getErrorCode());
-
-        } catch (Exception ex) {
-
-            // Safety catch — prevents null status
-            transfer.setStatus(TransactionStatus.REJECTED);
-            transfer.setErrorReason(ValidationErrorCode.UNKNOWN_ERROR);
-        }
-    }
 
     // ============================================================
-    // RUN ALL BUSINESS RULES
-    // ============================================================
+// RUN ALL BUSINESS RULES
+// ============================================================
     private void runValidations(GoldLayer1 transfer) {
 
         validateMsgId(transfer);
@@ -67,6 +49,43 @@ public class PaymentValidationService {
 
         transfer.setDbtrAgtBICFI(debtorBic);
         transfer.setCdtrAgtBICFI(creditorBic);
+    }
+
+
+    public void validateCreditTransfer(GoldLayer1 transfer) {
+
+        try {
+            runValidations(transfer);
+
+            transfer.setStatus(TransactionStatus.VALIDATED);
+            transfer.setErrorReason(ValidationErrorCode.VALID);
+
+        } catch (ValidationException ex) {
+
+            transfer.setStatus(TransactionStatus.REJECTED);
+            transfer.setErrorReason(ex.getErrorCode());
+
+        } catch (Exception ex) {
+
+            transfer.setStatus(TransactionStatus.REJECTED);
+            transfer.setErrorReason(ValidationErrorCode.UNKNOWN_ERROR);
+        }
+
+        // 🔐 Save once
+        goldLayer1Repo.save(transfer);
+
+        // 🚀 If rejected
+        if (transfer.getStatus() == TransactionStatus.REJECTED) {
+
+            // Send to Kafka Maker topic
+            kafkaTemplate.send("payment.maker.review", transfer);
+
+            // 🔥 Push instantly to frontend via SSE
+            rejectedSseService.sendRejected(transfer);
+        }
+
+        // Send final result topic
+        kafkaTemplate.send("payment.validation.result", transfer);
     }
 
     // ============================================================

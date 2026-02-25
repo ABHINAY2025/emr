@@ -1,5 +1,6 @@
 package com.fisec_sse.config;
 
+import com.fisec_sse.entity.GoldLayer1;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
@@ -9,13 +10,15 @@ import org.springframework.kafka.core.ConsumerFactory;
 public class KafkaConsumerConfig {
 
     @Bean
-    public ConcurrentKafkaListenerContainerFactory<String, String> kafkaListenerContainerFactory(
-            ConsumerFactory<String, String> consumerFactory) {
+    public ConcurrentKafkaListenerContainerFactory<String, GoldLayer1>
+    kafkaListenerContainerFactory(
+            ConsumerFactory<String, GoldLayer1> consumerFactory) {
 
-        ConcurrentKafkaListenerContainerFactory<String, String> factory =
+        ConcurrentKafkaListenerContainerFactory<String, GoldLayer1> factory =
                 new ConcurrentKafkaListenerContainerFactory<>();
+
         factory.setConsumerFactory(consumerFactory);
-        factory.setBatchListener(true); // ✅ Enable batch listening
+
         return factory;
     }
 }

@@ -2,7 +2,6 @@ package com.fisec_sse.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fisec_sse.entity.GoldLayer1;
-import com.fisec_sse.repository.GoldLayer1Repo;
 
 import jakarta.transaction.Transactional;
 
@@ -13,51 +12,47 @@ import org.springframework.stereotype.Service;
 @Service
 public class KafkaConsumerService {
 
+    private final PaymentValidationService validationService;
     private final ObjectMapper objectMapper;
 
     @Autowired
-    private PaymentValidationService validationService;
-
-    @Autowired
-    private GoldLayer1Repo goldLayer1Repo;
-
-    public KafkaConsumerService(ObjectMapper objectMapper) {
+    public KafkaConsumerService(PaymentValidationService validationService,
+                                ObjectMapper objectMapper) {
+        this.validationService = validationService;
         this.objectMapper = objectMapper;
     }
 
-    // ===================================================
-    // 🔥 KAFKA CONSUMER (Validation Trigger Only)
-    // ===================================================
-
+    // 🔥 Validation Trigger Consumer
     @Transactional
-    @KafkaListener(topics = "gold", groupId = "my-consumer-group")
+    @KafkaListener(topics = "gold", groupId = "validation-group")
     public void consumeTransaction(String message) {
 
         long start = System.currentTimeMillis();
 
         try {
 
-            // ✅ Deserialize SINGLE object (not list)
+            // Deserialize JSON → Entity
             GoldLayer1 record =
                     objectMapper.readValue(message, GoldLayer1.class);
 
-            // 🔥 Kafka triggers validation
+            // Validation handles DB save + Kafka result publishing
             validationService.validateCreditTransfer(record);
-
-            // 🚀 Save single validated/rejected record
-            goldLayer1Repo.save(record);
 
             long duration = System.currentTimeMillis() - start;
 
             System.out.printf(
-                    "✅ Processed msgId=%s in %d ms%n",
+                    "✅ Processed msgId=%s status=%s in %d ms%n",
                     record.getMsgId(),
+                    record.getStatus(),
                     duration
             );
 
         } catch (Exception e) {
+
             System.err.println("❌ Kafka Processing Failed");
             e.printStackTrace();
+
+            // 🚀 VERY IMPORTANT → rethrow so Kafka can handle retries properly
             throw new RuntimeException("Kafka Processing Failed", e);
         }
     }
