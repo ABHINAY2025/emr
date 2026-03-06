@@ -3,12 +3,18 @@ package com.fisec_sse.repository;
 import com.fisec_sse.entity.GoldLayer1;
 import com.fisec_sse.entity.TransactionStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Repository
 public interface GoldLayer1Repo extends JpaRepository<GoldLayer1, Long> {
@@ -115,6 +121,95 @@ public interface GoldLayer1Repo extends JpaRepository<GoldLayer1, Long> {
         boolean existsByMsgIdAndIdNot(String msgId, Long id);
 
         List<GoldLayer1> findByStatusIsNullOrStatus(TransactionStatus status);
+
+//        GoldLayer1 findByMsgId(String msgId);
+
+        Optional<GoldLayer1> findByMsgId(String msgId);
+
+        Page<GoldLayer1> findByStatusIn(
+                List<TransactionStatus> statuses,
+                Pageable pageable
+        );
+
+        List<GoldLayer1> findByStatusIn(List<TransactionStatus> statuses);
+
+
+
+        @Query("""
+SELECT g.status, COUNT(g)
+FROM GoldLayer1 g
+GROUP BY g.status
+""")
+        List<Object[]> countByStatus();
+
+
+        @Query("""
+    SELECT t.status, COUNT(t), COALESCE(SUM(t.amount), 0)
+    FROM GoldLayer1 t
+    GROUP BY t.status
+""")
+        List<Object[]> aggregateByStatus();
+
+        @Query("""
+    SELECT COUNT(t), COALESCE(SUM(t.amount), 0)
+    FROM GoldLayer1 t
+""")
+        Object[] aggregateTotal();
+
+        List<GoldLayer1> findTop100ByOrderByIdDesc();
+
+
+
+
+
+        @Modifying
+        @Query(value = """
+        INSERT INTO unified_transactions (
+            msgid,
+            credtm,
+            nboftxs,
+            sttlmmtd,
+            endtoendid,
+            amount,
+            currency,
+            payment_system,
+            cash_flow,
+            status,
+            error_reason
+        )
+        VALUES (
+            :msgId,
+            :credtm,
+            :nboftxs,
+            :sttlmmtd,
+            :endToEndId,
+            :amount,
+            :currency,
+            :paymentSystem,
+            :cashFlow,
+            :status,
+            :errorReason
+        )
+        ON CONFLICT (msgid)
+        DO UPDATE SET
+            status = EXCLUDED.status,
+            error_reason = EXCLUDED.error_reason
+        """,
+                nativeQuery = true)
+        void upsertTransaction(
+                @Param("msgId") String msgId,
+                @Param("credtm") LocalDateTime credtm,
+                @Param("nboftxs") Integer nboftxs,
+                @Param("sttlmmtd") String sttlmmtd,
+                @Param("endToEndId") String endToEndId,
+                @Param("amount") BigDecimal amount,
+                @Param("currency") String currency,
+                @Param("paymentSystem") String paymentSystem,
+                @Param("cashFlow") String cashFlow,
+                @Param("status") String status,
+                @Param("errorReason") String errorReason
+        );
+
 
 
 }

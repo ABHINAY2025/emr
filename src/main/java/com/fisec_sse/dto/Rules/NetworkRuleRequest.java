@@ -1,9 +1,8 @@
 package com.fisec_sse.dto.Rules;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.Data;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.List;
 
 @Data
@@ -18,11 +17,9 @@ public class NetworkRuleRequest {
     private String networkRuleSubType;
     private String networkRuleType;
 
-    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
-    private LocalDateTime networkSelectedStartDate;
-
-    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
-    private LocalDateTime networkSelectedEndDate;
+    // ✅ Changed to LocalDate
+    private LocalDate networkSelectedStartDate;
+    private LocalDate networkSelectedEndDate;
 
     private List<ConditionDTO> networkWhen;
     private List<ActionDTO> networkThen;

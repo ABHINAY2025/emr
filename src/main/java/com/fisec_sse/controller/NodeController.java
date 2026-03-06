@@ -1,6 +1,6 @@
 package com.fisec_sse.controller;
 
-import com.fisec_sse.dto.*;
+import com.fisec_sse.dto.node.*;
 import com.fisec_sse.entity.Node;
 import com.fisec_sse.exception.NodeNotFoundException;
 import com.fisec_sse.service.NodeService;
@@ -52,7 +52,7 @@ public class NodeController {
                     .map(NodeDto::new)
                     .collect(Collectors.toList());
 
-            com.fisec_sse.dto.DTOwrapperNodes response = new com.fisec_sse.dto.DTOwrapperNodes();
+            DTOwrapperNodes response = new DTOwrapperNodes();
             response.setNodes(nodeDtos);
 
             DTOwrapperNodes.Metadata metadata = new DTOwrapperNodes.Metadata();

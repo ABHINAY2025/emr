@@ -1,7 +1,7 @@
 package com.fisec_sse.service;
 
-import com.fisec_sse.dto.NodeCreationResponse;
-import com.fisec_sse.dto.NodeDeletionResponse;
+import com.fisec_sse.dto.node.NodeCreationResponse;
+import com.fisec_sse.dto.node.NodeDeletionResponse;
 import com.fisec_sse.entity.Node;
 import com.fisec_sse.exception.NodeNotFoundException;
 import com.fisec_sse.repository.NodeRepository;

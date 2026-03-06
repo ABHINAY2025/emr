@@ -1,5 +1,6 @@
 package com.fisec_sse.dto;
 
+import com.fisec_sse.dto.fraud.FraudDetectionDto;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 

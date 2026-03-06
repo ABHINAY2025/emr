@@ -2,8 +2,7 @@ package com.fisec_sse.controller;
 
 import com.fisec_sse.dto.KafkaSendResult;
 import com.fisec_sse.entity.GoldLayer1;
-import com.fisec_sse.entity.Gold_Layer;
-import com.fisec_sse.service.KafkaProducerService;
+import com.fisec_sse.service.mainkafka.KafkaProducerService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

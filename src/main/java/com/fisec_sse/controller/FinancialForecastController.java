@@ -2,7 +2,7 @@ package com.fisec_sse.controller;
 
 import com.fisec_sse.dto.*;
 import com.fisec_sse.service.FinancialForecastService;
-import com.fisec_sse.service.KafkaConsumerService;
+import com.fisec_sse.service.mainkafka.KafkaConsumerService;
 import com.fisec_sse.service.NotificationService;
 
 import org.springframework.http.MediaType;
@@ -53,12 +53,7 @@ public class FinancialForecastController {
     // 🔹 MANUAL REVALIDATION
     // -------------------------------------------------
 
-//    @PostMapping("/revalidate")
-//    public ResponseEntity<String> revalidate() {
-//        kafkaConsumerService.revalidateExistingRecords();
-//        return ResponseEntity.ok("Revalidation triggered successfully");
-//    }
-//
+
 //     -------------------------------------------------
 //     🔹 SSE STREAM
 //     -------------------------------------------------

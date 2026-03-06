@@ -2,7 +2,7 @@ package com.fisec_sse.controller;
 
 import com.fisec_sse.entity.GoldLayer1;
 import com.fisec_sse.repository.GoldLayer1Repo;
-import com.fisec_sse.service.PaymentValidationService;
+import com.fisec_sse.service.payment.PaymentValidationService;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;

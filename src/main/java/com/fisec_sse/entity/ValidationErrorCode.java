@@ -7,6 +7,10 @@ public enum ValidationErrorCode {
     DUPLICATE_MSG_ID,
 
     UNKNOWN_ERROR,
+    FRAUD_DETECTED,
+    RULE_VIOLATION,
+    BIC_FORMAT_ERROR,
+    BLOCKED,
     VALID,
 
     DEBTOR_BIC_MISSING,
